@@ -3080,11 +3080,14 @@ body.asistencia-abierta {
 .eventos-con-menu .eventos-grid .evento-card strong{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.2;}
 </style>
 <style id="estilos-gasolina-gasto">
-.bloque-gasolina-gasto{grid-column:1/-1;display:flex;flex-direction:column;gap:12px;padding:12px;border:1px solid rgba(255,255,255,.1);border-radius:14px;background:#0d1a31;}
-.campo-chips-gasto>span{display:block;margin-bottom:6px;color:#9aa6bd;font-size:10px;font-weight:800;text-transform:uppercase;}
 .chips-gasto{display:flex;flex-wrap:wrap;gap:8px;}
 .chip-gasto{flex:1 1 90px;min-height:48px;padding:8px 12px;border:1px solid rgba(255,255,255,.12);border-radius:13px;background:#101d36;color:#cbd5e6;font-size:14px;font-weight:800;cursor:pointer;}
 .chip-gasto.on{background:#1d4ed8;border-color:#60a5fa;color:#fff;}
+.campo-concepto-gasto.con-opciones,.bloque-estacion-gasto{grid-column:1/-1;}
+#estacionGasto .chip-gasto{flex:1 1 calc(50% - 4px);}
+.campo-concepto-gasto #opcionesConceptoGasto .chip-gasto{flex:1 1 0;min-width:0;padding:8px 4px;}
+.boton-iva-gasto{width:100%;min-height:46px;border:1px solid rgba(255,255,255,.1);border-radius:13px;background:#101d36;color:#9aa6bd;font-size:14px;font-weight:800;cursor:pointer;}
+.boton-iva-gasto.on{background:#16a34a;border-color:#22c55e;color:#fff;}
 </style>
 </head>
 
@@ -5050,164 +5053,50 @@ body.asistencia-abierta {
       </div>
 
       <div class="panel-asistencia-controles">
-
         <label class="campo-asistencia-fecha">
-
           <span>Fecha</span>
-
-          <input
-
-            id="fechaGasto"
-
-            type="date"
-
-          >
-
+          <input id="fechaGasto" type="date">
         </label>
-
         <label class="campo-asistencia-buscar">
-
-          <span>Concepto</span>
-
-          <input
-
-            id="conceptoGasto"
-
-            type="text"
-
-            placeholder="Ej. Gasolina"
-
-            autocomplete="off"
-
-          >
-
+          <span>Categoría</span>
+          <select id="categoriaGasto">
+            <option value="">Cargando categorías...</option>
+          </select>
         </label>
-        <div id="bloqueGasolinaGasto" class="bloque-gasolina-gasto" hidden>
-          <div class="campo-chips-gasto">
-            <span>Vehículo</span>
-            <div id="vehiculoGasto" class="chips-gasto" role="group" aria-label="Vehículo">
-              <button type="button" class="chip-gasto" data-valor="Vivaro" aria-pressed="false">Vivaro</button>
-              <button type="button" class="chip-gasto" data-valor="Boxer" aria-pressed="false">Boxer</button>
-              <button type="button" class="chip-gasto" data-valor="Otros" aria-pressed="false">Otros</button>
-            </div>
-          </div>
-          <div class="campo-chips-gasto">
-            <span>Estación de servicio</span>
-            <div id="estacionGasto" class="chips-gasto" role="group" aria-label="Estación de servicio">
-              <button type="button" class="chip-gasto" data-valor="Plenergy" aria-pressed="false">Plenergy</button>
-              <button type="button" class="chip-gasto" data-valor="Carrefour" aria-pressed="false">Carrefour</button>
-              <button type="button" class="chip-gasto" data-valor="Saladillo" aria-pressed="false">Saladillo</button>
-              <button type="button" class="chip-gasto" data-valor="Otros" aria-pressed="false">Otros</button>
-            </div>
+        <div id="campoConceptoGasto" class="campo-asistencia-buscar campo-concepto-gasto">
+          <span>Concepto</span>
+          <input id="conceptoGasto" type="text" placeholder="Ej. Material" autocomplete="off">
+          <div id="opcionesConceptoGasto" class="chips-gasto" role="group" aria-label="Concepto" hidden></div>
+        </div>
+        <div id="bloqueGasolinaGasto" class="campo-asistencia-buscar bloque-estacion-gasto" hidden>
+          <span>Estación de servicio</span>
+          <div id="estacionGasto" class="chips-gasto" role="group" aria-label="Estación de servicio">
+            <button type="button" class="chip-gasto" data-valor="Plenergy" aria-pressed="false">Plenergy</button>
+            <button type="button" class="chip-gasto" data-valor="Carrefour" aria-pressed="false">Carrefour</button>
+            <button type="button" class="chip-gasto" data-valor="Saladillo" aria-pressed="false">Saladillo</button>
+            <button type="button" class="chip-gasto" data-valor="Otros" aria-pressed="false">Otros</button>
           </div>
         </div>
-
         <label class="campo-asistencia-buscar">
-
-          <span>Categoría</span>
-
-          <select id="categoriaGasto">
-
-            <option value="">
-
-              Cargando categorías...
-
-            </option>
-
-          </select>
-
-        </label>
-
-        <label class="campo-asistencia-buscar">
-
           <span>Importe</span>
-
-          <input
-
-            id="importeGasto"
-
-            type="number"
-
-            min="0.01"
-
-            step="0.01"
-
-            inputmode="decimal"
-
-            placeholder="0,00 €"
-
-          >
-
+          <input id="importeGasto" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0,00 €">
         </label>
-
-        <label class="campo-check-gasto">
-
-          <input
-
-            id="ivaGasto"
-
-            type="checkbox"
-
-          >
-
-          <span>
-
-            Gasto con IVA
-
-          </span>
-
-        </label>
-
+        <div class="campo-asistencia-buscar">
+          <span>IVA</span>
+          <button id="ivaGasto" class="boton-iva-gasto" type="button" aria-pressed="false">IVA</button>
+        </div>
         <label class="campo-asistencia-buscar">
-
           <span>Método</span>
-
           <select id="metodoGasto">
-
-            <option
-
-              value="Banco"
-
-              selected
-
-            >
-
-              Banco
-
-            </option>
-
-            <option value="Rodri">
-
-              Rodri
-
-            </option>
-
-            <option value="Jorge">
-
-              Jorge
-
-            </option>
-
+            <option value="Banco" selected>Banco</option>
+            <option value="Rodri">Rodri</option>
+            <option value="Jorge">Jorge</option>
           </select>
-
         </label>
-
         <label class="campo-notas-gasto">
-
           <span>Notas</span>
-
-          <textarea
-
-            id="notasGasto"
-
-            rows="3"
-
-            placeholder="Información adicional"
-
-          ></textarea>
-
+          <textarea id="notasGasto" rows="3" placeholder="Información adicional"></textarea>
         </label>
-
         <button
 
           id="guardarGastoApp"
@@ -8505,7 +8394,7 @@ fecha.value =
         "click",
         guardarGastoDesdeApp
       );
-      prepararGasolinaGasto();
+      prepararConceptoGasto();
     }
 
     const hoyGasto = new Date();
@@ -8644,6 +8533,7 @@ cargarGastosRecientes();
 
         if (gastoEditandoActual) {
           selector.value = gastoEditandoActual.categoria;
+          cargarOpcionesDesdeConcepto(gastoEditandoActual);
         }
 
         if (estado) {
@@ -8697,11 +8587,12 @@ cargarGastosRecientes();
 
     document.getElementById(
       "conceptoGasto"
-    ).value = cargarGasolinaDesdeConcepto(gasto.concepto || "");
+    ).value = gasto.concepto || "";
 
     document.getElementById(
       "categoriaGasto"
     ).value = gasto.categoria;
+    cargarOpcionesDesdeConcepto(gasto);
 
     document.getElementById(
       "importeGasto"
@@ -8816,11 +8707,18 @@ cargarGastosRecientes();
         categoria: gasto.categoria
       });
   }
-  const VEHICULOS_GASTO = ["Vivaro", "Boxer", "Otros"];
-  const ESTACIONES_GASTO = ["Plenergy", "Carrefour", "Saladillo", "Otros"];
-  function esConceptoGasolinaGasto(texto) {
-    const t = normalizarTextoCliente(texto);
-    return ["gasolina", "gasoil", "diesel", "combustible"].some(p => t.includes(p));
+  /* Categorías con opciones directas en «Concepto». */
+  const REGLAS_CONCEPTO_GASTO = [
+    { clave: "gasolina", titulo: "Gasolina", pregunta: "el vehículo al que se echó gasolina",
+      opciones: ["Vivaro", "Boxer", "Otros"], estaciones: ["Plenergy", "Carrefour", "Saladillo", "Otros"] },
+    { clave: "peaje", titulo: "Peaje", pregunta: "dónde se pagó el peaje",
+      opciones: ["San Pedro", "Calahonda", "Otros"], estaciones: null }
+  ];
+  function reglaCategoriaGasto() {
+    const sel = document.getElementById("categoriaGasto");
+    if (!sel || !sel.value) return null;
+    const t = normalizarTextoCliente(sel.value);
+    return REGLAS_CONCEPTO_GASTO.find(r => t.includes(r.clave)) || null;
   }
   function valorChipGasto(idGrupo) {
     const on = document.querySelector("#" + idGrupo + " .chip-gasto.on");
@@ -8833,42 +8731,77 @@ cargarGastosRecientes();
       b.setAttribute("aria-pressed", on ? "true" : "false");
     });
   }
-  function actualizarBloqueGasolinaGasto() {
-    const c = document.getElementById("conceptoGasto");
-    const b = document.getElementById("bloqueGasolinaGasto");
-    if (c && b) b.hidden = !esConceptoGasolinaGasto(c.value);
+  /* Según la categoría: texto libre, o botones (Gasolina → vehículo y estación; Peaje → lugar). */
+  function actualizarConceptoGastoUI() {
+    const regla = reglaCategoriaGasto();
+    const campo = document.getElementById("campoConceptoGasto");
+    const texto = document.getElementById("conceptoGasto");
+    const grupo = document.getElementById("opcionesConceptoGasto");
+    const estacion = document.getElementById("bloqueGasolinaGasto");
+    if (!campo || !texto || !grupo || !estacion) return;
+    texto.hidden = !!regla;
+    grupo.hidden = !regla;
+    campo.classList.toggle("con-opciones", !!regla);
+    estacion.hidden = !(regla && regla.estaciones);
+    if (!regla) { grupo.dataset.clave = ""; return; }
+    if (grupo.dataset.clave !== regla.clave) {
+      grupo.dataset.clave = regla.clave;
+      grupo.innerHTML = "";
+      regla.opciones.forEach(valor => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "chip-gasto";
+        b.dataset.valor = valor;
+        b.textContent = valor;
+        b.setAttribute("aria-pressed", "false");
+        grupo.appendChild(b);
+      });
+      marcarChipGasto("estacionGasto", "");
+    }
   }
   function limpiarGasolinaGasto() {
-    marcarChipGasto("vehiculoGasto", "");
+    marcarChipGasto("opcionesConceptoGasto", "");
     marcarChipGasto("estacionGasto", "");
-    actualizarBloqueGasolinaGasto();
+    actualizarConceptoGastoUI();
   }
-  /* El gasto se guarda como «Gasolina · Vivaro · Plenergy». Al editar se separa de nuevo. */
-  function cargarGasolinaDesdeConcepto(concepto) {
-    const texto = String(concepto || "");
-    const partes = texto.split(" · ");
-    let base = texto, veh = "", est = "";
-    if (partes.length >= 3 &&
-        VEHICULOS_GASTO.includes(partes[partes.length - 2]) &&
-        ESTACIONES_GASTO.includes(partes[partes.length - 1])) {
-      veh = partes[partes.length - 2];
-      est = partes[partes.length - 1];
-      base = partes.slice(0, -2).join(" · ");
+  /* Se guarda como «Gasolina · Vivaro · Plenergy» o «Peaje · San Pedro». Al editar se separa de nuevo. */
+  function cargarOpcionesDesdeConcepto(gasto) {
+    actualizarConceptoGastoUI();
+    const regla = reglaCategoriaGasto();
+    if (!regla) return;
+    const partes = String(gasto.concepto || "").split(" · ");
+    if (partes[0] === regla.titulo && regla.opciones.includes(partes[1]) &&
+        (!regla.estaciones || regla.estaciones.includes(partes[2]))) {
+      marcarChipGasto("opcionesConceptoGasto", partes[1]);
+      marcarChipGasto("estacionGasto", regla.estaciones ? partes[2] : "");
+      document.getElementById("conceptoGasto").value = "";
     }
-    marcarChipGasto("vehiculoGasto", veh);
-    marcarChipGasto("estacionGasto", est);
-    const bloque = document.getElementById("bloqueGasolinaGasto");
-    if (bloque) bloque.hidden = !esConceptoGasolinaGasto(base);
-    return base;
   }
-  function prepararGasolinaGasto() {
-    const c = document.getElementById("conceptoGasto");
-    if (c) c.addEventListener("input", actualizarBloqueGasolinaGasto);
-    document.querySelectorAll("#bloqueGasolinaGasto .chip-gasto").forEach(b => {
-      b.addEventListener("click", () => {
+  function prepararConceptoGasto() {
+    const panel = document.getElementById("panelGasto");
+    const categoria = document.getElementById("categoriaGasto");
+    const iva = document.getElementById("ivaGasto");
+    if (categoria) categoria.addEventListener("change", actualizarConceptoGastoUI);
+    if (panel) {
+      panel.addEventListener("click", e => {
+        const b = e.target.closest ? e.target.closest(".chip-gasto") : null;
+        if (!b) return;
         marcarChipGasto(b.parentElement.id, b.classList.contains("on") ? "" : b.dataset.valor);
       });
-    });
+    }
+    if (iva) {
+      /* El botón IVA se comporta como la casilla anterior (.checked), así el resto del código no cambia. */
+      Object.defineProperty(iva, "checked", {
+        get() { return this.getAttribute("aria-pressed") === "true"; },
+        set(v) {
+          const on = !!v;
+          this.setAttribute("aria-pressed", on ? "true" : "false");
+          this.classList.toggle("on", on);
+          this.textContent = on ? "SÍ" : "IVA";
+        }
+      });
+      iva.addEventListener("click", () => { iva.checked = !iva.checked; });
+    }
   }
   function guardarGastoDesdeApp() {
     const fecha =
@@ -8955,22 +8888,23 @@ cargarGastosRecientes();
       return;
     }
 
-    const conceptoBase = concepto.value.trim();
-    let conceptoFinal = conceptoBase;
-    if (esConceptoGasolinaGasto(conceptoBase)) {
-      const vehiculo = valorChipGasto("vehiculoGasto");
-      const estacion = valorChipGasto("estacionGasto");
+    const regla = reglaCategoriaGasto();
+    let conceptoFinal = concepto.value.trim();
+    if (regla) {
+      const opcion = valorChipGasto("opcionesConceptoGasto");
+      const estacion = regla.estaciones ? valorChipGasto("estacionGasto") : "";
       // Al editar un gasto antiguo sin estos datos no se obligan, salvo que se elija alguno.
-      if (!gastoEditandoActual || vehiculo || estacion) {
-        if (!vehiculo) {
-          mostrarAviso("Elige el vehículo al que se echó gasolina.");
+      const antiguo = gastoEditandoActual && !opcion && !estacion;
+      if (!antiguo) {
+        if (!opcion) {
+          mostrarAviso("Elige " + regla.pregunta + ".");
           return;
         }
-        if (!estacion) {
+        if (regla.estaciones && !estacion) {
           mostrarAviso("Elige la estación de servicio.");
           return;
         }
-        conceptoFinal = conceptoBase + " · " + vehiculo + " · " + estacion;
+        conceptoFinal = regla.titulo + " · " + opcion + (estacion ? " · " + estacion : "");
       }
     }
     guardar.disabled = true;
