@@ -3102,6 +3102,15 @@ body.asistencia-abierta {
 .boton-iva-gasto{width:100%;min-height:46px;border:1px solid rgba(255,255,255,.1);border-radius:13px;background:#101d36;color:#9aa6bd;font-size:14px;font-weight:800;cursor:pointer;}
 .boton-iva-gasto.on{background:#16a34a;border-color:#22c55e;color:#fff;}
 </style>
+<style id="estilos-insignia-metodo">
+span.insignia-metodo{display:inline-block;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:700;line-height:1.4;white-space:nowrap;letter-spacing:.2px;}
+span.insignia-metodo.banco{color:#d6e7ff;background:radial-gradient(130% 150% at 50% 40%,rgba(96,165,250,.32),rgba(96,165,250,.07));box-shadow:0 0 10px rgba(96,165,250,.28);}
+span.insignia-metodo.jorge{color:#d8fbe5;background:radial-gradient(130% 150% at 50% 40%,rgba(74,222,128,.30),rgba(74,222,128,.06));box-shadow:0 0 10px rgba(74,222,128,.24);}
+span.insignia-metodo.rodri{color:#fdf4b8;background:radial-gradient(130% 150% at 50% 40%,rgba(250,204,21,.30),rgba(250,204,21,.06));box-shadow:0 0 10px rgba(250,204,21,.24);}
+span.insignia-metodo.otro{color:#d5dcea;background:radial-gradient(130% 150% at 50% 40%,rgba(148,163,184,.28),rgba(148,163,184,.06));box-shadow:0 0 10px rgba(148,163,184,.2);}
+.operacion-compacta-importe{display:inline-flex;align-items:center;justify-content:flex-end;gap:7px;}
+.fila-importe-grupo{display:flex;align-items:center;gap:8px;flex:none;}
+</style>
 </head>
 
 <body>
@@ -7864,6 +7873,17 @@ fecha.value =
     cargarTramoListadoDoggy("pago", false);
   }
 
+  /* Etiqueta pequeña y difuminada con el método de cobro/pago: Banco (azul), Jorge (verde), Rodri (amarillo). */
+  function crearInsigniaMetodoDoggy(metodo) {
+    const texto = String(metodo || "").trim();
+    if (!texto) return null;
+    const t = normalizarTextoCliente(texto);
+    const clase = t.includes("banco") ? "banco" : t.includes("jorge") ? "jorge" : t.includes("rodri") ? "rodri" : "otro";
+    const el = document.createElement("span");
+    el.className = "insignia-metodo " + clase;
+    el.textContent = texto;
+    return el;
+  }
   // Listados compactos: el detalle conserva todos los datos de la operación.
   function pintarOperacionesCompactasDoggy(tipo, registros, agregar) {
     const esPago = tipo === "pago";
@@ -7892,9 +7912,13 @@ fecha.value =
         const campo = document.createElement("span");
         campo.className = "operacion-compacta-" + clase;
         campo.textContent = valores[i];
+        if (clase === "importe") {
+          const insignia = crearInsigniaMetodoDoggy(registro.metodo);
+          if (insignia) campo.prepend(insignia);
+        }
         fila.appendChild(campo);
       });
-      fila.setAttribute("aria-label", valores.join(", ") + ". Ver detalle");
+      fila.setAttribute("aria-label", valores.join(", ") + (registro.metodo ? ", " + registro.metodo : "") + ". Ver detalle");
       fila.addEventListener("click", function () {
         abrirOperacionRecienteDoggy(tipo, registro);
       });
@@ -9323,7 +9347,17 @@ cargarGastosRecientes();
         cabeceraFila.appendChild(flecha);
       } else {
         cabeceraFila.appendChild(texto);
-        cabeceraFila.appendChild(importe);
+        const insignia = ["cobrado", "gastado"].includes(tipo)
+          ? crearInsigniaMetodoDoggy(registro.metodo)
+          : null;
+        if (insignia) {
+          const grupo = document.createElement("div");
+          grupo.className = "fila-importe-grupo";
+          grupo.append(insignia, importe);
+          cabeceraFila.appendChild(grupo);
+        } else {
+          cabeceraFila.appendChild(importe);
+        }
       }
       fila.appendChild(cabeceraFila);
 
