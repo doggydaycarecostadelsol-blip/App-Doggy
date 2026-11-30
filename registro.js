@@ -11,6 +11,16 @@
   /* Nombres de los recorridos (la base guarda 1 o 2). */
   var RUTAS = { 1: "Ruta Marbella", 2: "Ruta Cancelada" };
   var DIAS = ["L", "M", "X", "J", "V"];
+  /* Localidades del alta de cliente y su código postal genérico (se puede corregir a mano en el formulario). */
+  var ZONAS = [
+    ["Marbella", "29600"], ["Puerto Banús", "29660"], ["San Pedro", "29670"],
+    ["Guadalmina", "29678"], ["Cancelada", "29688"], ["Estepona", "29680"]
+  ];
+  function zonaDe(localidad) {
+    var n = norm(localidad);
+    for (var i = 0; i < ZONAS.length; i++) if (norm(ZONAS[i][0]) === n) return ZONAS[i];
+    return null;
+  }
 
   var estado = {
     modulo: null, tab: "perros", q: "", bajas: false, cargado: false,
@@ -118,6 +128,11 @@
     ".rg-dias{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;}",
     ".rg-dia{min-height:44px;border-radius:8px;border:1px solid #c3cde3;background:#fff;color:var(--texto);font-weight:900;cursor:pointer;}",
     ".rg-dia.on{background:var(--azul);border-color:var(--azul);color:#fff;}",
+    ".rg-zonas{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;}",
+    "@media(min-width:620px){.rg-zonas{grid-template-columns:repeat(4,1fr);}}",
+    ".rg-zona{min-height:46px;border-radius:8px;border:1px solid #c3cde3;background:#fff;color:var(--texto);font-weight:900;cursor:pointer;}",
+    ".rg-zona.on{background:var(--azul);border-color:var(--azul);color:#fff;}",
+    ".rg-zonas-otra{margin-top:8px;}",
     ".rg-orden{max-height:150px;overflow:auto;padding:6px 10px;border:1px solid #c3cde3;border-radius:8px;background:#fafcff;font-size:13px;}",
     ".rg-orden.alto{max-height:340px;}",
     ".rg-orden.previstos b{width:auto;min-width:92px;}",
@@ -987,8 +1002,8 @@
         '<label class="rg-campo"><span>Teléfono / WhatsApp <b class="rg-obl">*</b></span><input id="a_tel" type="tel" value="' + esc(a.cliente.telefono_whatsapp) + '"></label>' +
         '<label class="rg-campo"><span>Correo electrónico</span><input id="a_email" type="email" value="' + esc(a.cliente.email) + '"></label>' +
         '<label class="rg-campo ancho"><span>Dirección</span><input id="a_dir" value="' + esc(a.cliente.direccion) + '"></label>' +
-        '<label class="rg-campo"><span>Código postal</span><input id="a_cp" value="' + esc(a.cliente.codigo_postal) + '"></label>' +
-        '<label class="rg-campo"><span>Localidad</span><input id="a_loc" value="' + esc(a.cliente.localidad) + '"></label></div>';
+        zonasHtml(a.cliente.localidad) +
+        '<label class="rg-campo"><span>Código postal</span><input id="a_cp" value="' + esc(a.cliente.codigo_postal) + '" inputmode="numeric"></label></div>';
     } else {
       h += '<label class="rg-campo"><span>Seleccionar cliente <b class="rg-obl">*</b></span><select id="a_cliente"><option value="">Selecciona un cliente</option>' +
         estado.clientes.filter(activo).sort(function (x, y) { return porNombre(x.nombre_completo, y.nombre_completo); }).map(function (c) {
@@ -1005,6 +1020,37 @@
     window.scrollTo({ top: 0 });
     mostrarErrores("rgErrAlta", a.errores || []);
     ligarAlta();
+  }
+
+  /* Localidad: opciones directas; «Otros» deja escribir otra. a_loc es el campo que se guarda. */
+  function zonasHtml(localidad) {
+    var z = zonaDe(localidad), otra = !z && vacioNull(localidad) !== null;
+    var h = '<div class="rg-campo ancho"><span>Localidad</span><div class="rg-zonas" id="a_zonas">';
+    ZONAS.forEach(function (x) {
+      h += '<button type="button" class="rg-zona' + (z && z[0] === x[0] ? " on" : "") + '" data-zona="' + esc(x[0]) + '">' + esc(x[0]) + "</button>";
+    });
+    h += '<button type="button" class="rg-zona' + (otra ? " on" : "") + '" data-zona="__otros">Otros</button></div>' +
+      '<input id="a_loc" class="rg-zonas-otra" placeholder="Escribe la localidad" autocomplete="off" value="' + esc(localidad) + '"' + (otra ? "" : " hidden") + "></div>";
+    return h;
+  }
+
+  function ligarZonas() {
+    var cont = $("a_zonas");
+    if (!cont) return;
+    cont.querySelectorAll("[data-zona]").forEach(function (b) {
+      b.onclick = function () {
+        var loc = $("a_loc"), cp = $("a_cp"), actual = zonaDe(loc.value);
+        cont.querySelectorAll("[data-zona]").forEach(function (x) { x.classList.toggle("on", x === b); });
+        if (b.dataset.zona === "__otros") {
+          if (actual) { loc.value = ""; if (cp.value === actual[1]) cp.value = ""; }   // quita lo puesto por la opción anterior
+          loc.hidden = false; loc.focus();
+          return;
+        }
+        var z = zonaDe(b.dataset.zona);
+        loc.value = z[0]; loc.hidden = true;
+        cp.value = z[1];
+      };
+    });
   }
 
   function bloquePerro(p, i, total) {
@@ -1053,6 +1099,7 @@
     raiz().querySelectorAll("[data-modo]").forEach(function (b) {
       b.onclick = function () { recogerAlta(); a.modo = b.dataset.modo; a.errores = []; pintarAlta(); };
     });
+    ligarZonas();
     $("rgAnadirBloque").onclick = function () { recogerAlta(); a.perros.push(perroVacio()); pintarAlta(); };
     raiz().querySelectorAll("[data-quitar]").forEach(function (b) {
       b.onclick = function () { recogerAlta(); a.perros.splice(Number(b.dataset.quitar), 1); pintarAlta(); };
