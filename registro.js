@@ -264,8 +264,6 @@
     cerrar();
     var principal = document.querySelector("main.contenido");
     if (principal) principal.hidden = false;
-    var inicio = document.querySelector(".nav-item");
-    if (inicio) { document.querySelectorAll(".nav-item").forEach(function (b) { b.classList.remove("activo"); }); inicio.classList.add("activo"); }
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 

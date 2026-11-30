@@ -16,11 +16,7 @@
   function abierto(el) { return !!el && el.getClientRects().length > 0; }
   function pulsar(el) { if (el) el.click(); return true; }
 
-  function marcarInicioActivo() {
-    var botones = document.querySelectorAll(".nav-item");
-    botones.forEach(function (b) { b.classList.remove("activo"); b.removeAttribute("aria-current"); });
-    if (botones[0]) { botones[0].classList.add("activo"); botones[0].setAttribute("aria-current", "page"); }
-  }
+  function marcarInicioActivo() { /* ya no hay botón «Inicio»: el inicio es la pantalla base */ }
 
   function irAInicioDesdeHistorial() {
     if (typeof window.mostrarInicioDesdeHistorialApp === "function") window.mostrarInicioDesdeHistorialApp();
