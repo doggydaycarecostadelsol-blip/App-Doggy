@@ -73,6 +73,11 @@
       if (!abierto($("vistaFacturasApp"))) return false;
       return pulsar(document.querySelector('.cab-modulo[data-modulo="gestion"]'));
     },
+    /* Taller: ficha / formulario -> lista -> inicio */
+    function () {
+      if (!abierto($("tlVista")) || !window.DoggyTaller) return false;
+      return window.DoggyTaller.atras();
+    },
     /* Historial: ficha del perro -> listado -> inicio */
     function () {
       if (!abierto($("vistaHistorialApp"))) return false;

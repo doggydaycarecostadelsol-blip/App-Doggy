@@ -232,6 +232,7 @@
   }
 
   function ocultarResto() {
+    if (window.DoggyTaller) window.DoggyTaller.cerrar(true);
     var principal = document.querySelector("main.contenido");
     var hist = $("vistaHistorialApp");
     if (principal) principal.hidden = true;
@@ -262,6 +263,9 @@
 
   function volverInicio() {
     cerrar();
+    if (window.DoggyTaller) window.DoggyTaller.cerrar(true);
+    var histVista = $("vistaHistorialApp");
+    if (histVista) histVista.hidden = true;
     var principal = document.querySelector("main.contenido");
     if (principal) principal.hidden = false;
     window.scrollTo({ top: 0, behavior: "smooth" });
