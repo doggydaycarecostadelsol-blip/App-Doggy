@@ -10334,6 +10334,7 @@ cargarGastosRecientes();
 
   let listadoHistorialActual = [];
   let listadoHistorialSucio = false;
+  let scrollTrasEditarHistorial = null;   // tras modificar/eliminar un apunte se vuelve a la posición en que estaba
   let solicitudHistorialActiva = 0;
   let solicitudFichaHistorialActiva = 0;
   let posicionListaHistorial = 0;
@@ -10600,7 +10601,7 @@ cargarGastosRecientes();
     document.getElementById("estadoHistorialApp").hidden = true;
     ficha.hidden = false;
     contenido.innerHTML = '<div class="historial-estado">Cargando cuenta...</div>';
-    ficha.scrollIntoView({ block: "start", behavior: "instant" });
+    window.scrollTo({ top: 0, behavior: "instant" });
     google.script.run
       .withSuccessHandler(function (datos) {
         if (numero !== solicitudFichaHistorialActiva || ficha.hidden) return;
@@ -10689,6 +10690,11 @@ cargarGastosRecientes();
     cuenta.textContent = todos.length + (todos.length === 1 ? " apunte" : " apuntes") + " · pulsa uno para modificarlo o eliminarlo";
     contenido.appendChild(cuenta);
     contenido.appendChild(lista);
+    const destino = scrollTrasEditarHistorial;
+    scrollTrasEditarHistorial = null;
+    requestAnimationFrame(function () {
+      window.scrollTo({ top: destino === null ? 0 : destino, behavior: "instant" });
+    });
   }
 
   /* Ventana para modificar o eliminar un apunte (cargo o pago) del historial. */
@@ -10728,6 +10734,7 @@ cargarGastosRecientes();
     function ocupado(si) { dialogo.querySelectorAll("button").forEach(function (b) { b.disabled = si; }); }
     function terminado(texto) {
       listadoHistorialSucio = true;
+      scrollTrasEditarHistorial = window.scrollY;
       cerrar();
       if (typeof mostrarAviso === "function") mostrarAviso(texto);
       cargarFichaHistorialApp(item);

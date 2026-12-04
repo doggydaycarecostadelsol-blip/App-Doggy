@@ -1384,6 +1384,9 @@
     document.querySelectorAll(".nav-item").forEach(function (b) {
       b.addEventListener("click", function () { cerrar(); }, true);
     });
+    /* Facturas se carga en segundo plano unos segundos después de abrir la app: al pulsar «Facturas»
+       ya está lista y se abre al instante (se mantiene cargada mientras la app siga abierta). */
+    setTimeout(function () { if (navigator.onLine !== false) montarFacturas(); }, 2500);
   }
 
   window.DoggyVistas = { abrir: abrir, cerrar: cerrar, ordenHojas: ordenHojas };
