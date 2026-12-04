@@ -316,7 +316,7 @@
       '<label>Observaciones<textarea data-k="observaciones" rows="3" placeholder="Ej. Comprobar compatibilidad por bastidor antes de pedir">' + esc(r.observaciones) + '</textarea></label>' +
       (r.foto ? '<div class="tl-foto-prev"><img src="' + esc(r.foto) + '" alt="Foto del repuesto"><button type="button" class="tl-boton-borde" data-acc="quitarFoto">Quitar foto</button></div>' : "") +
       '<label class="tl-boton-claro tl-foto-btn">📷 ' + (r.foto ? "Cambiar foto" : "Añadir foto") + '<input type="file" id="tlFoto" accept="image/*" hidden></label>' +
-      '<button type="button" class="tl-boton" data-acc="guardarRep">Guardar repuesto</button>' +
+      '<button type="button" class="tl-boton" data-acc="guardarRep"' + (r.procesandoFoto ? ' disabled>Cargando foto…' : '>Guardar repuesto') + '</button>' +
       (E.repEditId ? '<button type="button" class="tl-boton-borrar" data-acc="borrarRep">🗑 Eliminar repuesto</button>' : "") +
       '<p class="tl-aviso-nota">⚠️ Guarda siempre la referencia. Los enlaces de compra pueden cambiar o desaparecer.</p></div>';
   }
@@ -438,6 +438,7 @@
   /* repuestos */
   async function guardarRepuesto() {
     var r = E.rep;
+    if (!r || r.procesandoFoto) return;
     if (!r.vehiculo_id) { aviso("Elige el vehículo."); return; }
     if (!String(r.nombre || "").trim()) { aviso("Escribe el nombre de la pieza."); return; }
     var precio = num(r.precio);
@@ -481,31 +482,54 @@
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(r.referencia).then(listo, respaldo);
     else respaldo();
   }
-  /* foto: se reduce a 480 px y se guarda como miniatura en la propia fila */
-  function reducirFoto(archivo) {
-    return new Promise(function (ok, ko) {
-      var lector = new FileReader();
-      lector.onerror = function () { ko(new Error("No se pudo leer la foto.")); };
-      lector.onload = function () {
-        var img = new Image();
-        img.onerror = function () { ko(new Error("La foto no es válida.")); };
-        img.onload = function () {
-          var k = Math.min(1, 480 / Math.max(img.width, img.height));
-          var c = document.createElement("canvas");
-          c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
-          c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-          ok(c.toDataURL("image/jpeg", 0.72));
-        };
-        img.src = lector.result;
-      };
-      lector.readAsDataURL(archivo);
-    });
+  /* Convierte a JPEG con fondo blanco para conservar la visibilidad de las imágenes transparentes. */
+  async function reducirFoto(archivo) {
+    var url = URL.createObjectURL(archivo);
+    try {
+      var img = new Image();
+      await new Promise(function (ok, ko) {
+        img.onload = ok;
+        img.onerror = function () { ko(new Error("No se pudo abrir la foto. Prueba con un archivo JPG o PNG.")); };
+        img.src = url;
+      });
+      var ancho = img.naturalWidth, alto = img.naturalHeight;
+      if (!ancho || !alto) throw new Error("La foto está vacía.");
+      var k = Math.min(1, 768 / Math.max(ancho, alto));
+      var canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(ancho * k));
+      canvas.height = Math.max(1, Math.round(alto * k));
+      var ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("No se pudo preparar la foto. Prueba con otro navegador.");
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      var foto = canvas.toDataURL("image/jpeg", 0.82);
+      if (!foto.startsWith("data:image/jpeg;base64,")) throw new Error("No se pudo guardar la foto.");
+      return foto;
+    } finally {
+      URL.revokeObjectURL(url);
+    }
   }
+
   async function alElegirFoto(e) {
-    var archivo = e.target.files && e.target.files[0];
-    if (!archivo || !E.rep) return;
-    try { E.rep.foto = await reducirFoto(archivo); pintar(); }
-    catch (x) { aviso(x.message); }
+    var archivo = e.target.files && e.target.files[0], repuesto = E.rep;
+    if (!archivo || !repuesto) return;
+    var operacion = Symbol();
+    repuesto.procesandoFoto = operacion;
+    var guardar = $("tlFormRepuesto").querySelector('[data-acc="guardarRep"]');
+    guardar.disabled = true;
+    guardar.textContent = "Cargando foto…";
+    try {
+      var foto = await reducirFoto(archivo);
+      if (E.rep === repuesto && repuesto.procesandoFoto === operacion) repuesto.foto = foto;
+    } catch (x) {
+      if (E.rep === repuesto && repuesto.procesandoFoto === operacion) aviso(x.message);
+    } finally {
+      if (E.rep === repuesto && repuesto.procesandoFoto === operacion) {
+        repuesto.procesandoFoto = null;
+        pintar();
+      }
+    }
   }
 
   function abrirVehiculo(id) {
@@ -555,7 +579,7 @@
       case "nuevoRep": abrirFormRepuesto(null); break;
       case "editarRep": abrirFormRepuesto(id); break;
       case "copiarRef": copiarReferencia(id); break;
-      case "quitarFoto": E.rep.foto = ""; pintar(); break;
+      case "quitarFoto": E.rep.procesandoFoto = null; E.rep.foto = ""; pintar(); break;
       case "guardarRep": guardarRepuesto(); break;
       case "borrarRep": borrarRepuesto(); break;
     }
@@ -710,6 +734,14 @@
     s.addEventListener("click", alPulsar);
     s.addEventListener("input", alEscribir);
     s.addEventListener("change", alCambiar);
+    s.addEventListener("error", function (e) {
+      var imagen = e.target;
+      if (!imagen.matches(".tl-foto-prev img, img.tl-rep-foto")) return;
+      var avisoFoto = document.createElement("span");
+      avisoFoto.className = "tl-rep-foto tl-rep-sin";
+      avisoFoto.textContent = "Foto no disponible";
+      imagen.replaceWith(avisoFoto);
+    }, true);
     $("tlAtras").addEventListener("click", function () { atras(); });
   }
 

@@ -2579,7 +2579,7 @@ body.asistencia-abierta {
 .historial-saldo{flex:0 0 auto;text-align:right;font-size:12px;font-weight:900;}
 .historial-saldo.deuda{color:#fca5a5;}.historial-saldo.favor{color:#93c5fd;}.historial-saldo.cero{color:#86efac;}
 .historial-ficha{padding-bottom:20px;}.historial-volver{margin:0 0 12px;padding:10px 12px;border:0;border-radius:11px;background:#20324f;color:#fff;font-weight:800;}
-.app:has(#vistaHistorialApp:not([hidden]) #fichaHistorialApp:not([hidden])) > .cabecera{display:none;}
+.app:has(#vistaHistorialApp:not([hidden]) #fichaHistorialApp:not([hidden])) > .cabecera{display:none!important;}
 .historial-ficha-cabecera{display:flex;align-items:flex-start;gap:12px;margin:0 0 16px;}
 .historial-ficha-cabecera .historial-flecha{flex:none;width:44px;height:44px;margin:0;padding:0;display:grid;place-items:center;font-size:23px;cursor:pointer;}
 .historial-ficha-identidad{min-width:0;overflow-wrap:anywhere;}
@@ -3092,21 +3092,23 @@ body.asistencia-abierta {
 
 
 <style id="estilos-menu-eventos">
-/* Inicio: izquierda Efectivo personal + Historial, derecha Eventos */
-.inicio-doble{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:stretch;}
-.inicio-col{display:flex;flex-direction:column;gap:10px;min-width:0;}
-.panel-inicio{padding:10px;border:1px solid rgba(255,255,255,.08);border-radius:18px;background:rgba(255,255,255,.025);}
-.inicio-doble .panel-inicio h2{margin:0 0 9px;}
-.inicio-doble .cajas-personales-grid{grid-template-columns:minmax(0,1fr);gap:8px;}
-.panel-eventos{flex:1;display:flex;flex-direction:column;}
-.panel-eventos .eventos-grid{grid-template-columns:minmax(0,1fr);gap:8px;align-content:start;flex:1;}
-.panel-eventos .eventos-grid .evento-card{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"icono fecha" "titulo titulo";gap:4px 8px;min-height:70px;padding:8px 10px;}
-.panel-eventos .eventos-grid .evento-card .evento-fecha{justify-self:end;padding:3px 7px;font-size:10px;}
-.panel-eventos .eventos-grid .evento-card strong{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.2;}
-.panel-eventos .ver-todos{align-self:flex-end;margin-top:8px;padding:6px 4px;}
-.boton-historial-inicio{flex:1 1 auto;min-height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:10px;border:1px solid rgba(255,255,255,.08);border-radius:18px;background:linear-gradient(160deg,#101d36,#0a1428);color:#cbd5e6;cursor:pointer;box-shadow:0 8px 16px -12px rgba(0,0,0,.7);}
-.boton-historial-inicio span{font-size:40px;line-height:1;}
-.boton-historial-inicio small{font-size:14px;font-weight:800;}
+/* Inicio: tres filas a la izquierda, alineadas con los próximos eventos. */
+.inicio-doble{--alto-acceso:70px;--espacio-accesos:8px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:stretch;}
+.inicio-doble .panel-inicio{min-width:0;padding:10px;border:1px solid rgba(255,255,255,.08);border-radius:18px;background:rgba(255,255,255,.025);}
+.inicio-doble .panel-inicio h2{margin:0 0 9px;font-size:clamp(12px,3.8vw,16px);line-height:20px;}
+.inicio-accesos,.panel-eventos .eventos-grid{display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:var(--alto-acceso);gap:var(--espacio-accesos);}
+.inicio-doble .cajas-personales-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:0;}
+.inicio-doble .caja-persona-card{min-height:0;min-width:0;padding:4px 2px;gap:3px;border-radius:12px;}
+.inicio-doble .caja-persona-card span{font-size:clamp(10px,2.7vw,12px);}
+.inicio-doble .caja-persona-card strong{font-size:clamp(10px,2.7vw,16px);overflow-wrap:anywhere;line-height:1.15;}
+.inicio-doble .caja-persona-card small{font-size:9px;line-height:1.1;}
+.panel-eventos .eventos-grid .evento-card{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"icono fecha" "titulo titulo";gap:4px 6px;min-height:0;min-width:0;padding:6px 8px;}
+.panel-eventos .eventos-grid .evento-card .evento-fecha{justify-self:end;padding:3px 5px;font-size:clamp(8px,2.4vw,10px);}
+.panel-eventos .eventos-grid .evento-card strong{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;line-height:1.2;}
+.panel-eventos .ver-todos{display:block;margin:8px 0 0 auto;padding:6px 4px;}
+.inicio-accesos .boton-historial-inicio{min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:5px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:linear-gradient(160deg,#101d36,#0a1428);color:#cbd5e6;cursor:pointer;}
+.inicio-accesos .boton-historial-inicio span{font-size:26px;line-height:1;}
+.inicio-accesos .boton-historial-inicio small{font-size:13px;font-weight:800;}
 /* Eventos próximos: a 7 días o menos, amarillo claro; a 3 días o menos (o hoy), rojo */
 .evento-card.evento-aviso,.evento-app-fila.evento-aviso{background:#fff3a3;border-color:#eab308;}
 .evento-card.evento-aviso strong,.evento-card.evento-aviso .evento-icono,.evento-app-fila.evento-aviso,.evento-app-fila.evento-aviso *{color:#3b2a00;}
@@ -3222,21 +3224,7 @@ span.insignia-metodo.otro{color:#d5dcea;background:radial-gradient(130% 150% at 
 
       <div class="cabecera-acciones">
         <button id="botonInstalarApp" class="boton-instalar" type="button" hidden>⬇️ Instalar</button>
-        <button
 
-        id="abrirEventosCabeceraApp"
-
-        class="boton-icono"
-
-        type="button"
-
-        aria-label="Eventos"
-
-      >
-
-        🔔
-
-      </button>
       </div>
 
     </header>
@@ -4186,35 +4174,32 @@ span.insignia-metodo.otro{color:#d5dcea;background:radial-gradient(130% 150% at 
 
       </div>
 
-      <!-- EFECTIVO PERSONAL + HISTORIAL (izquierda) · EVENTOS (derecha) -->
       <section class="seccion-oscura vista-hoy inicio-doble">
-        <div class="inicio-col">
-          <div class="panel-inicio">
-            <h2>Efectivo personal</h2>
+        <div class="panel-inicio">
+          <h2>Efectivo personal</h2>
+          <div class="inicio-accesos">
             <div class="cajas-personales-grid">
               <button class="caja-persona-card" type="button" data-persona-caja="Jorge">
                 <span>Jorge</span>
                 <strong id="saldoCajaJorge">0 €</strong>
-                <small>Efectivo esperado</small>
+                <small>Esperado</small>
               </button>
               <button class="caja-persona-card" type="button" data-persona-caja="Rodri">
-                <span>Rodri</span>
+                <span>Rodrigo</span>
                 <strong id="saldoCajaRodri">0 €</strong>
-                <small>Efectivo esperado</small>
+                <small>Esperado</small>
               </button>
             </div>
+            <button class="nav-item boton-historial-inicio" type="button" data-destino="historial"><span aria-hidden="true">📋</span><small>Historial</small></button>
+            <button id="botonTallerInicio" class="boton-historial-inicio" type="button"><span aria-hidden="true">🔧</span><small>Taller</small></button>
           </div>
-          <button class="nav-item boton-historial-inicio" type="button" data-destino="historial"><span>📋</span><small>Historial</small></button>
-          <button id="botonTallerInicio" class="boton-historial-inicio" type="button"><span>🔧</span><small>Taller</small></button>
         </div>
-        <div class="inicio-col">
-          <div class="panel-inicio panel-eventos">
-            <h2>Eventos</h2>
-            <div id="proximosEventosApp" class="eventos-grid">
-              <div class="eventos-app-estado">Cargando eventos...</div>
-            </div>
-            <button id="verTodosEventosApp" class="ver-todos" type="button">Ver todo</button>
+        <div class="panel-inicio panel-eventos">
+          <h2>Eventos</h2>
+          <div id="proximosEventosApp" class="eventos-grid">
+            <div class="eventos-app-estado">Cargando eventos...</div>
           </div>
+          <button id="verTodosEventosApp" class="ver-todos" type="button">Ver todo</button>
         </div>
       </section>
 
@@ -10845,7 +10830,6 @@ cargarGastosRecientes();
   function prepararEventosApp() {
     const nuevo = document.getElementById("nuevoEventoDesdeListaApp");
     const verTodos = document.getElementById("verTodosEventosApp");
-    const campana = document.getElementById("abrirEventosCabeceraApp");
     const cerrar = document.getElementById("cerrarPanelEventosApp");
     const volver = document.getElementById("volverListaEventosApp");
     const eliminar = document.getElementById("eliminarEventoApp");
@@ -10855,7 +10839,6 @@ cargarGastosRecientes();
 
     if (nuevo) nuevo.addEventListener("click", () => abrirFormularioEventoApp());
     if (verTodos) verTodos.addEventListener("click", abrirListaEventosApp);
-    if (campana) campana.addEventListener("click", abrirListaEventosApp);
     if (cerrar) cerrar.addEventListener("click", cerrarPanelEventosApp);
     if (volver) volver.addEventListener("click", abrirListaEventosApp);
     if (eliminar) eliminar.addEventListener("click", eliminarEventoSeleccionadoApp);

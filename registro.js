@@ -57,15 +57,15 @@
     /* cabecera clara: tres botones iguales (Gestión, Registro, Facturas) */
     ".cabecera{display:grid!important;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;background:#fff!important;border-bottom:1px solid #d6deee!important;padding:0 10px 0 0!important;backdrop-filter:none!important;}",
     ".cab-modulos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));min-width:0;}",
-    ".cab-modulo{display:flex;align-items:center;justify-content:center;height:58px;padding:0 10px;border:0;border-bottom:3px solid transparent;background:#fff;cursor:pointer;min-width:0;}",
-    ".cab-modulo img{display:block;width:100%;max-width:150px;max-height:38px;object-fit:contain;}",
+    ".cab-modulo{display:flex;align-items:center;justify-content:center;height:48px;padding:0 7px;border:0;border-bottom:3px solid transparent;background:#fff;cursor:pointer;min-width:0;}",
+    ".cab-modulo img{display:block;width:100%;max-width:130px;max-height:31px;object-fit:contain;}",
     ".cab-modulo.activo{border-bottom-color:#12299a;background:#f2f6ff;}",
     ".cab-modulo:focus-visible{outline:3px solid #2f6bff;outline-offset:-3px;}",
     ".cabecera .cabecera-acciones{gap:6px;}",
     ".cabecera .boton-icono{background:#eef2fb;border:1px solid #d6deee;color:#0b2a6f;}",
     ".cabecera .boton-instalar{background:#e8f0ff;border-color:#9db8f0;color:#0b2a6f;font-size:0;padding:0 11px;}",
     ".cabecera .boton-instalar::before{content:'⬇️';font-size:15px;}",
-    "@media(min-width:760px){.cabecera{padding:0 28px!important;}.cabecera .boton-instalar{font-size:12px;}.cabecera .boton-instalar::before{content:none;}.cab-modulos{max-width:760px;}.cab-modulo{height:64px;}}",
+    "@media(min-width:760px){.cabecera{padding:0 28px!important;}.cabecera .boton-instalar{font-size:12px;}.cabecera .boton-instalar::before{content:none;}.cab-modulos{max-width:760px;}.cab-modulo{height:52px;}}",
 
     /* vistas: estilo claro del Registro original */
     ".rg-vista{--fondo:#f3f6fc;--tarjeta:#fff;--borde:#d6deee;--texto:#0f1d45;--suave:#5b6a8c;--azul:#12299a;padding:18px 14px 110px;min-height:100vh;background:var(--fondo);color:var(--texto);}",

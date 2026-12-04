@@ -1,6 +1,6 @@
 /* Service worker mínimo: permite instalar la app y abrir la pantalla aunque haya mala cobertura.
  * Los datos NUNCA se guardan aquí: las peticiones a Supabase no pasan por la caché. */
-const CACHE = "doggy-v24";
+const CACHE = "doggy-v25";
 const BASICOS = ["./", "index.html", "atras.js", "taller.js", "manifest.json", "icon-192-v2.png", "icon-512-v2.png", "favicon-v2.png", "logo-gestion.png", "logo-registro.png", "logo-facturas.png"];
 
 self.addEventListener("install", (e) => {
