@@ -122,10 +122,36 @@
     var d = new Date(), p = function (n) { return (n < 10 ? "0" : "") + n; };
     return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
   }
-  function hayLibreria() {
-    if (window.XLSX) return true;
-    estado("No se pudo cargar Excel", "Comprueba la conexión y recarga la página.");
-    return false;
+  var cargasExcel = new Map();
+
+  function cargarScriptExcel(url, disponible) {
+    if (disponible()) return Promise.resolve();
+    if (!cargasExcel.has(url)) {
+      var carga = new Promise(function (resolver, rechazar) {
+        var script = document.createElement("script");
+        script.src = url;
+        script.onload = function () {
+          if (disponible()) resolver();
+          else rechazar(new Error("No se pudo iniciar Excel. Vuelve a intentarlo."));
+        };
+        script.onerror = function () {
+          script.remove();
+          rechazar(new Error("No se pudo cargar Excel. Comprueba la conexión y vuelve a intentarlo."));
+        };
+        document.head.appendChild(script);
+      }).catch(function (error) {
+        cargasExcel.delete(url);
+        throw error;
+      });
+      cargasExcel.set(url, carga);
+    }
+    return cargasExcel.get(url);
+  }
+
+  function cargarExcel() {
+    return cargarScriptExcel("https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js", function () {
+      return !!window.XLSX;
+    });
   }
 
   // Crea y descarga el Excel con los datos actuales. Devuelve una promesa con el nombre y las filas.
@@ -152,10 +178,9 @@
   }
 
   function exportar() {
-    if (!hayLibreria()) return;
     bloquear(true);
     estado("Exportando…", "Preparando el archivo Excel");
-    generarExcel().then(function (r) {
+    cargarExcel().then(generarExcel).then(function (r) {
       estado("Excel exportado", r.nombre + " · " + r.filas + " filas");
     }).catch(function (e) {
       estado("No se pudo exportar", e && e.message ? e.message : "Error desconocido");
@@ -246,13 +271,15 @@
   }
 
   function importar(archivo) {
-    if (!archivo || !hayLibreria()) return;
+    if (!archivo) return;
     bloquear(true);
     estado("Leyendo Excel…", archivo.name);
-    archivo.arrayBuffer().then(function (buf) {
+    cargarExcel().then(function () { return archivo.arrayBuffer(); }).then(function (buf) {
       var nombres = window.XLSX.read(buf, { type: "array", bookSheets: true }).SheetNames || [];
       var esOriginal = nombres.indexOf("DB_CLIENTES") >= 0 && nombres.indexOf("DB_PERROS") >= 0;
-      return esOriginal ? importarFormatoOriginal(buf) : importarFormatoApp(buf, archivo.name);
+      if (!esOriginal) return importarFormatoApp(buf, archivo.name);
+      return cargarScriptExcel("excel-original.js", function () { return !!window.DoggyExcelOriginal; })
+        .then(function () { return importarFormatoOriginal(buf); });
     }).catch(function (e) {
       estado("No se pudo importar", e && e.message ? e.message : "Error desconocido");
     }).then(function () { bloquear(false); });

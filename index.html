@@ -37,8 +37,6 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Doggy">
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <script src="excel-original.js"></script>
   <script src="excel-io.js"></script>
   <script src="pwa.js"></script>
 <style>
@@ -3143,55 +3141,6 @@ span.insignia-metodo.otro{color:#d5dcea;background:radial-gradient(130% 150% at 
 
 <body>
 
-<!-- ===== INTRO: huellas de perro andando (≈2 s) ===== -->
-<div id="introHuellas" aria-hidden="true">
-  <style>
-    #introHuellas{position:fixed;inset:0;z-index:100000;background:radial-gradient(120% 60% at 50% 0%,#0d1a33 0%,#050b18 60%),#050b18;overflow:hidden;transition:opacity .35s ease}
-    #introHuellas.fuera{opacity:0;pointer-events:none}
-    #introHuellas .huella{position:absolute;width:44px;height:44px;opacity:0;color:#4f86ff;
-      transform:translate(-50%,-50%) rotate(var(--giro)) scale(.6);animation:pasoHuella .62s ease-out forwards;animation-delay:var(--retraso)}
-    #introHuellas .huella svg{width:100%;height:100%;display:block;fill:currentColor}
-    #introHuellas .nombre{position:absolute;left:0;right:0;bottom:9%;text-align:center;color:#fff;font-weight:800;
-      letter-spacing:.08em;font-size:15px;opacity:0;animation:nombreIntro .6s ease-out .9s forwards}
-    @keyframes pasoHuella{0%{opacity:0;transform:translate(-50%,-50%) rotate(var(--giro)) scale(.6)}
-      25%{opacity:1;transform:translate(-50%,-50%) rotate(var(--giro)) scale(1)}
-      70%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) rotate(var(--giro)) scale(1)}}
-    @keyframes nombreIntro{to{opacity:.9}}
-    @media (prefers-reduced-motion:reduce){#introHuellas .huella{animation-duration:.01s}}
-  </style>
-  <div class="nombre">DOGGY DAY CARE</div>
-  <script>
-  (function () {
-    var cont = document.getElementById("introHuellas");
-    var SVG = '<svg viewBox="0 0 64 64"><ellipse cx="14" cy="26" rx="6" ry="8" transform="rotate(-20 14 26)"/>' +
-      '<ellipse cx="26" cy="14" rx="6.5" ry="9" transform="rotate(-6 26 14)"/>' +
-      '<ellipse cx="40" cy="14" rx="6.5" ry="9" transform="rotate(6 40 14)"/>' +
-      '<ellipse cx="52" cy="26" rx="6" ry="8" transform="rotate(20 52 26)"/>' +
-      '<path d="M32 28c-9 0-18 9-18 18 0 6 4 9 9 9 3 0 6-2 9-2s6 2 9 2c5 0 9-3 9-9 0-9-9-18-18-18z"/></svg>';
-    var N = 9, ancho = window.innerWidth, alto = window.innerHeight;
-    // De abajo-izquierda a arriba-derecha; los pasos alternan a un lado y otro del camino.
-    var x0 = ancho * 0.12, y0 = alto * 0.86, x1 = ancho * 0.88, y1 = alto * 0.14;
-    var dx = x1 - x0, dy = y1 - y0, largo = Math.sqrt(dx * dx + dy * dy);
-    var nx = -dy / largo, ny = dx / largo;                 // perpendicular
-    var giro = Math.atan2(dy, dx) * 180 / Math.PI + 90;    // la punta de los dedos mira hacia el avance
-    for (var i = 0; i < N; i++) {
-      var t = i / (N - 1), lado = i % 2 ? 1 : -1, sep = Math.min(ancho, alto) * 0.06 * lado;
-      var d = document.createElement("div");
-      d.className = "huella";
-      d.style.left = (x0 + dx * t + nx * sep) + "px";
-      d.style.top = (y0 + dy * t + ny * sep) + "px";
-      d.style.setProperty("--giro", giro + "deg");
-      d.style.setProperty("--retraso", (i * 0.15).toFixed(2) + "s");
-      d.innerHTML = SVG;
-      cont.appendChild(d);
-    }
-    function quitar() { cont.classList.add("fuera"); setTimeout(function () { cont.remove(); }, 400); }
-    setTimeout(quitar, 1900);
-  })();
-  </script>
-</div>
-
-
   <div class="app">
 
     <!-- =====================================================
@@ -5220,7 +5169,7 @@ span.insignia-metodo.otro{color:#d5dcea;background:radial-gradient(130% 150% at 
   function programarInicioSecundarioDoggy_() {
     if (temporizadorInicioSecundarioDoggy) clearTimeout(temporizadorInicioSecundarioDoggy);
     if (!tareasInicioSecundariasDoggy.length || tareaInicioSecundariaActivaDoggy) return;
-    temporizadorInicioSecundarioDoggy = setTimeout(ejecutarInicioSecundarioDoggy_, 1000);
+    temporizadorInicioSecundarioDoggy = setTimeout(ejecutarInicioSecundarioDoggy_, 200);
   }
 
   function ejecutarInicioSecundarioDoggy_() {
@@ -5288,8 +5237,8 @@ let pagoEditandoActual = null;
       ponerTexto("saldoCajaRodri", "Cargando…");
       ponerTexto("doggyBackupEstado", "Pendiente de consultar");
       tareasInicioSecundariasDoggy = [
-        terminar => cargarCajasPersonales(null, terminar),
         terminar => cargarEventosApp(false, terminar),
+        terminar => cargarCajasPersonales(null, terminar),
         terminar => consultarEstadoBackupDoggy_(terminar)
       ];
       programarInicioSecundarioDoggy_();

@@ -40,10 +40,12 @@
     var n = Number(t);
     return isFinite(n) ? n : NaN;
   }
-  function todo(tabla, cols) {
+  function todo(tabla, cols, filtros) {
     var out = [];
     function pagina(desde) {
-      return sb.from(tabla).select(cols).order("id").range(desde, desde + 999).then(function (r) {
+      var consulta = sb.from(tabla).select(cols);
+      if (filtros) consulta = filtros(consulta);
+      return consulta.order("id").range(desde, desde + 999).then(function (r) {
         var d = comprobar(r) || [];
         out = out.concat(d);
         return d.length === 1000 ? pagina(desde + 1000) : out;
@@ -54,11 +56,14 @@
   function sesion() { return C.asegurarSesion(); }
 
   /* ================= DASHBOARD ================= */
-  function fuentes() {
+  function fuentes(limites) {
+    function enPeriodo(consulta) {
+      return consulta.gte("fecha", limites.ini).lte("fecha", limites.fin);
+    }
     return Promise.all([
-      todo("cargos", "id,fecha,nombre_perro,servicio,cargo"),
-      todo("pagos", "id,fecha,nombre_perro,importe,caja,cierre_id"),
-      todo("gastos", "id,fecha,concepto,categoria,importe,iva,metodo,notas,cierre_id")
+      todo("cargos", "id,fecha,nombre_perro,servicio,cargo", enPeriodo),
+      todo("pagos", "id,fecha,nombre_perro,importe,caja,cierre_id", enPeriodo),
+      todo("gastos", "id,fecha,concepto,categoria,importe,iva,metodo,notas,cierre_id", enPeriodo)
     ]).then(function (r) { return { balance: r[0], pagos: r[1], gastos: r[2] }; });
   }
   function periodosOperativos() {
@@ -267,11 +272,14 @@
     periodo = norm(periodo || "hoy");
     var hoy = fechaIso ? deIso(fechaIso) : dia(new Date());
     if (!hoy) return Promise.reject(new Error("La fecha seleccionada no es válida."));
-    var needs = periodo === "mes" || periodo === "anio";
-    return Promise.all([fuentes(), needs ? periodosOperativos() : Promise.resolve([])]).then(function (r) {
-      var periodos = r[1], actual = needs ? periodoActual(periodos, hoy) : null;
-      return { periodo: periodo, hoy: hoy, f: r[0], periodos: periodos, actual: actual,
-        lim: limites(periodo, hoy, periodos, actual) };
+    var usaPeriodosOperativos = periodo === "mes" || periodo === "anio";
+    var consultarPeriodos = usaPeriodosOperativos ? periodosOperativos() : Promise.resolve([]);
+    return consultarPeriodos.then(function (periodos) {
+      var actual = usaPeriodosOperativos ? periodoActual(periodos, hoy) : null;
+      var lim = limites(periodo, hoy, periodos, actual);
+      return fuentes(lim).then(function (f) {
+        return { periodo: periodo, hoy: hoy, f: f, periodos: periodos, actual: actual, lim: lim };
+      });
     });
   }
 
@@ -513,11 +521,12 @@
   function pertenece(metodo, p) { return norm(metodo).indexOf(norm(p)) >= 0; }
 
   function datosCajas() {
+    function sinCerrar(consulta) { return consulta.is("cierre_id", null); }
     return Promise.all([
       sb.from("cajas_personas_movimientos").select("num,fecha_hora,persona,tipo,importe,notas,id_solicitud")
         .order("num").range(0, 999),
-      todo("pagos", "id,fecha,nombre_perro,importe,caja,cierre_id"),
-      todo("gastos", "id,fecha,concepto,categoria,importe,metodo,cierre_id")
+      todo("pagos", "id,fecha,nombre_perro,importe,caja,cierre_id", sinCerrar),
+      todo("gastos", "id,fecha,concepto,categoria,importe,metodo,cierre_id", sinCerrar)
     ]).then(function (r) {
       return { control: comprobar(r[0]) || [], pagos: r[1], gastos: r[2] };
     });
