@@ -490,6 +490,7 @@
     if (esPerro) html += '<div class="rg-campo ancho"><span>Días contratados</span>' + diasHtml(obj.dias_contratados, "f_dias") + "</div>";
     html += '</div></div>';
     if (esPerro) html += '<div class="rg-panel" id="rgPasaporte"></div>';
+    if (esPerro) html += '<div class="rg-panel" id="rgPrecios"></div>';
     if (!esPerro) {
       var ps = perrosDe(obj);
       html += '<div class="rg-panel"><h3>Perros de este cliente</h3><p>' + ps.length + " registrado(s)</p><div class=\"rg-lista\">" +
@@ -515,11 +516,81 @@
       if ($("f_posicion")) $("f_posicion").onchange = function () { refrescarOrdenFicha(obj, true); };
       refrescarOrdenFicha(obj, false);
       pintarPasaporte(obj);
+      pintarPrecios(obj);
     }
     if (!esPerro) {
       raiz().querySelectorAll(".rg-lista .rg-item").forEach(function (b) { b.onclick = function () { abrirFicha("perro", b.dataset.id); }; });
       $("rgAnadirPerro").onclick = function () { nuevaAlta(obj.id); };
     }
+  }
+
+  /* Precio de guardería por fechas: «desde el 01/12/2026, 15 € al día». Ver precios.js. */
+  function dineroTxt(n) { return Number(n).toLocaleString("es-ES", { maximumFractionDigits: 2 }) + " €"; }
+
+  function pintarPrecios(obj) {
+    var cont = $("rgPrecios"), P = window.DoggyPrecios;
+    if (!cont || !P) return;
+    cont.innerHTML = "<h3>💶 Precio de guardería por fechas</h3><p>Cargando…</p>";
+    P.listar(obj.id).then(function (cambios) { dibujarPrecios(obj, cambios, ""); },
+      function (e) { dibujarPrecios(obj, [], e.message); });
+  }
+
+  function dibujarPrecios(obj, cambios, error) {
+    var cont = $("rgPrecios"); if (!cont) return;
+    var hoy = hoyIso();
+    var h = "<h3>💶 Precio de guardería por fechas</h3>" +
+      "<p>Precio actual: <strong>" + esc(importePerro(obj)) + "</strong>. Para subir o bajar el precio a partir de un día concreto, pulsa el botón.</p>";
+    if (error) h += '<div class="rg-err" role="alert">' + esc(error) + "</div>";
+    if (cambios.length) {
+      h += '<div style="display:grid;gap:6px;margin:0 0 12px">' + cambios.slice().reverse().map(function (c) {
+        return '<div style="display:flex;justify-content:space-between;gap:10px;padding:9px 12px;border:1px solid var(--borde);border-radius:10px;background:#f4f6fb">' +
+          "<span>Desde <strong>" + esc(fmtFecha(c.desde)) + "</strong>" + (c.desde > hoy ? " · programado" : "") + "</span><strong>" + esc(dineroTxt(c.precio)) + " / día</strong></div>";
+      }).join("") + "</div>";
+    }
+    if (!error) h += '<div class="rg-acciones"><button class="rg-btn" id="rgPrecioAbrir" type="button">Cambiar precio desde una fecha</button></div>';
+    h += '<div id="rgPrecioForm"></div>';
+    cont.innerHTML = h;
+    var abrir = $("rgPrecioAbrir");
+    if (abrir) abrir.onclick = function () { formularioPrecio(obj); };
+  }
+
+  function formularioPrecio(obj) {
+    var f = $("rgPrecioForm"), P = window.DoggyPrecios;
+    f.innerHTML = '<div class="rg-grid dos">' +
+      '<label class="rg-campo"><span>Nuevo precio por día (€)</span><input id="rgPrecioNuevo" type="number" step="0.01" min="0" inputmode="decimal" value="' + esc(obj.precio_interno == null ? "" : obj.precio_interno) + '"></label>' +
+      '<label class="rg-campo"><span>Desde el día</span><input id="rgPrecioDesde" type="date" value="' + hoyIso() + '"></label></div>' +
+      '<p id="rgPrecioPrevia" style="margin:8px 0 12px"></p>' +
+      '<div class="rg-acciones"><button class="rg-btn" id="rgPrecioNo" type="button">Cancelar</button>' +
+      '<button class="rg-btn principal" id="rgPrecioSi" type="button">Aplicar cambio</button></div>';
+    var previa = $("rgPrecioPrevia"), n = 0;
+    function leer() { return { precio: Number(String($("rgPrecioNuevo").value).replace(",", ".")), desde: $("rgPrecioDesde").value }; }
+    function actualizar() {
+      var v = leer(), id = ++n;
+      if (!v.desde || !isFinite(v.precio) || $("rgPrecioNuevo").value === "" || v.precio < 0) { previa.textContent = ""; return; }
+      previa.textContent = "Calculando…";
+      P.vistaPrevia(obj.id, v.desde, v.precio).then(function (r) {
+        if (id !== n) return;
+        previa.textContent = obj.nombre + " pasará a " + dineroTxt(v.precio) + " al día desde el " + fmtFecha(v.desde) + "." +
+          (r.distintos ? " Se corregirán " + r.distintos + (r.distintos === 1 ? " guardería ya registrada" : " guarderías ya registradas") + " desde esa fecha." : " No hay guarderías ya registradas que corregir.");
+      }, function (e) { if (id === n) previa.textContent = e.message; });
+    }
+    $("rgPrecioNuevo").oninput = actualizar; $("rgPrecioDesde").onchange = actualizar;
+    $("rgPrecioNo").onclick = function () { f.innerHTML = ""; };
+    $("rgPrecioSi").onclick = function () {
+      var v = leer();
+      if (!v.desde) { aviso("Indica desde qué día.", true); return; }
+      if ($("rgPrecioNuevo").value === "" || !isFinite(v.precio) || v.precio < 0) { aviso("Indica un precio válido.", true); return; }
+      var btn = $("rgPrecioSi"); btn.disabled = true;
+      P.cambiar(obj.id, v.desde, v.precio).then(function (r) {
+        if (r.precioVigente != null) obj.precio_interno = r.precioVigente;
+        return auditar("PRECIO", "perros", obj.id, null, { desde: v.desde, precio: v.precio, guarderias_corregidas: r.corregidos }).then(function () {
+          aviso(r.cambioFuturo ? "Precio programado desde el " + fmtFecha(v.desde)
+            : "Precio actualizado" + (r.corregidos ? " · " + r.corregidos + (r.corregidos === 1 ? " guardería corregida" : " guarderías corregidas") : ""));
+          abrirFicha("perro", obj.id);
+        });
+      }).catch(function (e) { btn.disabled = false; aviso("No se pudo cambiar el precio: " + e.message, true); });
+    };
+    f.scrollIntoView({ block: "center" });
   }
 
   function leerFicha(esPerro) {
@@ -563,6 +634,7 @@
     var cambioPlan = esPerro && activo(obj) && (
       (datos.dias_contratados || []).join() !== (obj.dias_contratados || []).join() ||
       datos.tipo_planificacion !== (norm(obj.tipo_planificacion) === "ocasional" ? "OCASIONAL" : "FIJO"));
+    var precioAntes = esPerro ? obj.precio_interno : undefined;
     var texto = "Cambios guardados";
     var pend = esPerro && estado.pasaporteNuevo && estado.pasaporteNuevo.id === obj.id ? estado.pasaporteNuevo.file : null;
     var cadena = Promise.resolve();
@@ -578,6 +650,9 @@
       var nuevo = comprobar(res);
       Object.assign(obj, nuevo);
       return auditar("EDITAR", tabla, obj.id, null, datos);
+    }).then(function () {
+      if (esPerro && precioAntes !== undefined && Number(datos.precio_interno) !== Number(precioAntes) && window.DoggyPrecios)
+        return window.DoggyPrecios.alinearHoy(obj.id, datos.precio_interno);
     }).then(function () {
       if (!cambioPlan) return;
       return limpiarPrevistos(obj.id, hoyIso()).then(function () { return generarPrevistos(obj, hoyIso()); })

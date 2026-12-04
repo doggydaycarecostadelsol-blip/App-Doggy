@@ -391,11 +391,27 @@
       if (clave === "guarderia" && ficha && ficha.precio !== null && ficha.precio !== undefined)
         precio = Number(ficha.precio) || 0;
       if (clave.indexOf("cortesia") >= 0) precio = 0;
-      return sb.from("cargos").insert({
-        fecha: iso, perro_id: ficha ? ficha.perroId : null,
-        nombre_perro: sinSufijo(nombreFinal), servicio: servicio, cargo: precio
-      }).then(comprobar);
+      // Precio por fechas (perro_precios): si el perro tiene un cambio de precio con fecha <= este día, manda ese.
+      var paso = (clave === "guarderia" && ficha) ? precioGuarderiaEn(ficha.perroId, iso, precio) : Promise.resolve(precio);
+      return paso.then(function (precioFinal) {
+        return sb.from("cargos").insert({
+          fecha: iso, perro_id: ficha ? ficha.perroId : null,
+          nombre_perro: sinSufijo(nombreFinal), servicio: servicio, cargo: precioFinal
+        }).then(comprobar);
+      });
     });
+  }
+
+  /* Precio de guardería de un perro en un día: último cambio de perro_precios con fecha <= día; si no hay
+     (o la tabla aún no existe), el precio que se le pasa (su «Precio interno»). */
+  function precioGuarderiaEn(perroId, iso, base) {
+    return sb.from("perro_precios").select("desde,precio").eq("perro_id", perroId).lte("desde", iso)
+      .then(function (r) {
+        if (r.error || !r.data || !r.data.length) return base;
+        var ult = r.data.reduce(function (a, b) { return String(b.desde) > String(a.desde) ? b : a; });
+        var n = Number(ult.precio);
+        return isFinite(n) ? n : base;
+      }, function () { return base; });
   }
 
   backend.guardarRutaPerroAsistenciaApp = function (s) {

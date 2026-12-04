@@ -29,6 +29,7 @@
   <script src="backend-extra.js"></script>
   <script src="asistencia-extra.js"></script>
   <script src="historial.js"></script>
+  <script src="precios.js"></script>
   <script src="registro.js"></script>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="favicon-v2.png">
@@ -2588,6 +2589,25 @@ body.asistencia-abierta {
 .historial-movimientos{display:grid;gap:8px;}.historial-movimiento{display:grid;grid-template-columns:1fr auto;gap:5px 12px;padding:12px;border-radius:13px;background:#102038;}
 .historial-movimiento small{color:#9fb0ca;}.historial-movimiento .importe{font-weight:900;}.historial-movimiento .cargo{color:#fca5a5;}.historial-movimiento .pago{color:#86efac;}
 .historial-vacio{padding:28px 12px;color:#9fb0ca;text-align:center;}
+.historial-movimiento.apunte-editable{cursor:pointer;border:1px solid transparent;}
+.historial-movimiento.apunte-editable:hover,.historial-movimiento.apunte-editable:active{border-color:#31517b;background:#14284a;}
+.historial-mas{width:100%;margin:6px 0 0;padding:13px;text-align:center;}
+.historial-cuenta-apuntes{margin:4px 0 10px;color:#9fb0ca;font-size:12px;}
+.dialogo-apunte-historial{position:fixed;inset:0;margin:auto;height:fit-content;max-height:calc(100% - 32px);overflow:auto;box-sizing:border-box;width:calc(100% - 32px);max-width:420px;padding:20px;border:1px solid #2b3c57;border-radius:18px;background:#0f1d33;color:#f8fafc;box-shadow:0 24px 60px rgba(0,0,0,.55);}
+.dialogo-apunte-historial::backdrop{background:rgba(3,8,18,.72);}
+.dialogo-apunte-historial h3{margin:0 0 4px;font-size:19px;}
+.dialogo-apunte-historial .apunte-sub{margin:0 0 14px;color:#9fb0ca;font-size:13px;}
+.dialogo-apunte-historial label{display:block;margin:0 0 11px;}
+.dialogo-apunte-historial label span{display:block;margin:0 0 5px;color:#b8c5d9;font-size:12px;font-weight:800;}
+.dialogo-apunte-historial input,.dialogo-apunte-historial select{width:100%;box-sizing:border-box;padding:12px 13px;border:1px solid #2b3c57;border-radius:12px;background:#111f34;color:#fff;font-size:16px;}
+.dialogo-apunte-historial .apunte-aviso{margin:0 0 10px;padding:9px 11px;border-radius:10px;background:rgba(230,200,121,.12);color:#e6c879;font-size:12px;}
+.dialogo-apunte-historial .apunte-error{margin:0 0 10px;color:#fca5a5;font-size:13px;font-weight:700;}
+.dialogo-apunte-historial .apunte-botones{display:grid;gap:9px;margin-top:6px;}
+.dialogo-apunte-historial button{min-height:46px;border:0;border-radius:12px;font-size:15px;font-weight:800;cursor:pointer;}
+.dialogo-apunte-historial button:disabled{opacity:.5;}
+.dialogo-apunte-historial .apunte-guardar{background:#2563eb;color:#fff;}
+.dialogo-apunte-historial .apunte-eliminar{background:rgba(239,68,68,.16);color:#fca5a5;}
+.dialogo-apunte-historial .apunte-cerrar{background:#20324f;color:#fff;}
 
 .eventos-app-estado{grid-column:1/-1;padding:22px 12px;color:#9fb0ca;text-align:center;font-size:13px;font-weight:700;}
 .acciones-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;}
@@ -5104,7 +5124,7 @@ span.insignia-metodo.otro{color:#d5dcea;background:radial-gradient(130% 150% at 
 
           <h2>Historial</h2>
 
-          <p>Consulta la cuenta y los movimientos de cada perro.</p>
+          <p>Consulta la cuenta y los apuntes de cada cliente. Pulsa un apunte para modificarlo o eliminarlo.</p>
 
         </div>
 
@@ -5114,7 +5134,7 @@ span.insignia-metodo.otro{color:#d5dcea;background:radial-gradient(130% 150% at 
 
         <label>
 
-          <span>Buscar perro o propietario</span>
+          <span>Buscar cliente o perro</span>
 
           <input id="buscarHistorialApp" type="search" placeholder="Escribe un nombre">
 
@@ -10313,6 +10333,7 @@ cargarGastosRecientes();
 
 
   let listadoHistorialActual = [];
+  let listadoHistorialSucio = false;
   let solicitudHistorialActiva = 0;
   let solicitudFichaHistorialActiva = 0;
   let posicionListaHistorial = 0;
@@ -10349,6 +10370,7 @@ cargarGastosRecientes();
         document.getElementById("listaHistorialApp").hidden = false;
         document.getElementById("estadoHistorialApp").hidden = false;
         ++solicitudFichaHistorialActiva;
+        if (listadoHistorialSucio) { listadoHistorialSucio = false; cargarListadoHistorialApp(); }
         requestAnimationFrame(function () {
           window.scrollTo({ top: posicionListaHistorial, behavior: "instant" });
         });
@@ -10492,7 +10514,7 @@ cargarGastosRecientes();
     const numero = ++solicitudHistorialActiva;
     const estado = document.getElementById("estadoHistorialApp");
     estado.hidden = false;
-    estado.textContent = "Cargando perros...";
+    estado.textContent = "Cargando clientes...";
     mostrarPendienteCobroHistorial_(null);
     document.getElementById("listaHistorialApp").innerHTML = "";
 
@@ -10501,7 +10523,7 @@ cargarGastosRecientes();
         if (numero !== solicitudHistorialActiva) return;
         listadoHistorialActual = datos && datos.perros ? datos.perros : [];
         mostrarPendienteCobroHistorial_(datos && datos.pendienteCobroTotal);
-        estado.textContent = listadoHistorialActual.length + " perros";
+        estado.textContent = listadoHistorialActual.length + " clientes";
         pintarListadoHistorialApp();
       })
       .withFailureHandler(function (error) {
@@ -10637,26 +10659,106 @@ cargarGastosRecientes();
     });
     contenido.appendChild(resumen);
     const lista=document.createElement("div"); lista.className="historial-movimientos";
-    (datos.movimientos || []).forEach(m => {
-      const fila=crearFilaMovimientoHistorialApp(m);
-      lista.appendChild(fila);
-      if (m.esResumen) {
-        const detalle=document.createElement("div");
-        detalle.className="historial-resumen-desplegado";
-        detalle.hidden=true;
-        (datos.detalleMeses && datos.detalleMeses[m.claveMes] || []).forEach(movimiento => {
-          detalle.appendChild(crearFilaMovimientoHistorialApp(movimiento));
-        });
-        fila.classList.add("resumen-pulsable");
-        fila.addEventListener("click", function () {
-          detalle.hidden=!detalle.hidden;
-          fila.classList.toggle("abierto",!detalle.hidden);
-        });
-        lista.appendChild(detalle);
+    const todos = datos.movimientos || [];
+    const TROZO = 100;
+    let mostrados = 0;
+    const masBoton = document.createElement("button");
+    masBoton.type = "button";
+    masBoton.className = "historial-volver historial-mas";
+    function pintarMas() {
+      const hasta = Math.min(mostrados + TROZO, todos.length);
+      for (; mostrados < hasta; mostrados++) {
+        const m = todos[mostrados];
+        const fila = crearFilaMovimientoHistorialApp(m);
+        if (m.id && m.tabla) {
+          fila.classList.add("apunte-editable");
+          fila.addEventListener("click", function () { abrirApunteHistorialApp(m, item); });
+        }
+        lista.insertBefore(fila, masBoton);
       }
-    });
-    if (!lista.children.length) lista.innerHTML='<div class="historial-vacio">Sin movimientos.</div>';
+      const quedan = todos.length - mostrados;
+      masBoton.hidden = quedan <= 0;
+      masBoton.textContent = "Ver " + Math.min(TROZO, quedan) + " más (quedan " + quedan + ")";
+    }
+    masBoton.addEventListener("click", pintarMas);
+    lista.appendChild(masBoton);
+    pintarMas();
+    if (!todos.length) lista.insertBefore(Object.assign(document.createElement("div"), { className: "historial-vacio", textContent: "Sin movimientos." }), masBoton);
+    const cuenta = document.createElement("p");
+    cuenta.className = "historial-cuenta-apuntes";
+    cuenta.textContent = todos.length + (todos.length === 1 ? " apunte" : " apuntes") + " · pulsa uno para modificarlo o eliminarlo";
+    contenido.appendChild(cuenta);
     contenido.appendChild(lista);
+  }
+
+  /* Ventana para modificar o eliminar un apunte (cargo o pago) del historial. */
+  function abrirApunteHistorialApp(m, item) {
+    const esPago = m.tabla === "pagos";
+    const dialogo = document.createElement("dialog");
+    dialogo.className = "dialogo-apunte-historial";
+    const importeActual = esPago ? m.cobrado : m.generado;
+    const cajas = ["Banco", "Jorge", "Rodri"];
+    if (m.caja && cajas.indexOf(m.caja) < 0) cajas.push(m.caja);
+    dialogo.innerHTML =
+      "<h3></h3><p class=\"apunte-sub\"></p>" +
+      "<label><span>Fecha</span><input type=\"date\" data-campo=\"fecha\"></label>" +
+      "<label><span>Importe (€)</span><input type=\"number\" step=\"0.01\" min=\"0\" inputmode=\"decimal\" data-campo=\"importe\"></label>" +
+      (esPago ? "<label><span>Método de pago</span><select data-campo=\"caja\"></select></label>" : "") +
+      "<p class=\"apunte-aviso\" hidden></p><p class=\"apunte-error\" hidden></p>" +
+      "<div class=\"apunte-botones\">" +
+      "<button type=\"button\" data-accion=\"guardar\" class=\"apunte-guardar\">Guardar cambios</button>" +
+      "<button type=\"button\" data-accion=\"eliminar\" class=\"apunte-eliminar\">Eliminar apunte</button>" +
+      "<button type=\"button\" data-accion=\"cerrar\" class=\"apunte-cerrar\">Cancelar</button></div>";
+    dialogo.querySelector("h3").textContent = (esPago ? "Pago" : (m.concepto || "Cargo")) + (m.perro ? " · " + m.perro : "");
+    dialogo.querySelector(".apunte-sub").textContent = (esPago ? "Pago registrado el " : "Cargo del ") + (m.fechaTexto || m.fecha);
+    dialogo.querySelector('[data-campo="fecha"]').value = m.fecha || "";
+    dialogo.querySelector('[data-campo="importe"]').value = importeActual;
+    if (esPago) {
+      const sel = dialogo.querySelector('[data-campo="caja"]');
+      cajas.forEach(function (c) { const o = document.createElement("option"); o.value = c; o.textContent = c; sel.appendChild(o); });
+      sel.value = m.caja && cajas.indexOf(m.caja) >= 0 ? m.caja : "Banco";
+      if (m.cierre) {
+        const av = dialogo.querySelector(".apunte-aviso");
+        av.hidden = false;
+        av.textContent = "Ojo: este pago ya está incluido en un cierre de caja. Si lo cambias, el cierre no se recalcula.";
+      }
+    }
+    const error = dialogo.querySelector(".apunte-error");
+    function cerrar() { dialogo.close(); }
+    function ocupado(si) { dialogo.querySelectorAll("button").forEach(function (b) { b.disabled = si; }); }
+    function terminado(texto) {
+      listadoHistorialSucio = true;
+      cerrar();
+      if (typeof mostrarAviso === "function") mostrarAviso(texto);
+      cargarFichaHistorialApp(item);
+    }
+    function fallo(e) { ocupado(false); error.hidden = false; error.textContent = e && e.message ? e.message : "No se pudo completar la operación."; }
+    dialogo.querySelector('[data-accion="cerrar"]').addEventListener("click", cerrar);
+    dialogo.querySelector('[data-accion="guardar"]').addEventListener("click", function () {
+      error.hidden = true; ocupado(true);
+      const cajaSel = dialogo.querySelector('[data-campo="caja"]');
+      google.script.run
+        .withSuccessHandler(function () { terminado("Apunte modificado"); })
+        .withFailureHandler(fallo)
+        .modificarApunteHistorialApp({
+          tabla: m.tabla, id: m.id,
+          fecha: dialogo.querySelector('[data-campo="fecha"]').value,
+          importe: dialogo.querySelector('[data-campo="importe"]').value,
+          caja: cajaSel ? cajaSel.value : ""
+        });
+    });
+    dialogo.querySelector('[data-accion="eliminar"]').addEventListener("click", function () {
+      const texto = "¿Eliminar este apunte de " + formatearDinero(importeActual) + " del " + (m.fechaTexto || m.fecha) + "? No se puede deshacer.";
+      if (!window.confirm(texto)) return;
+      error.hidden = true; ocupado(true);
+      google.script.run
+        .withSuccessHandler(function () { terminado("Apunte eliminado"); })
+        .withFailureHandler(fallo)
+        .eliminarApunteHistorialApp({ tabla: m.tabla, id: m.id });
+    });
+    dialogo.addEventListener("close", function () { dialogo.remove(); });
+    document.body.appendChild(dialogo);
+    dialogo.showModal();
   }
 
   function crearFilaMovimientoHistorialApp(m) {

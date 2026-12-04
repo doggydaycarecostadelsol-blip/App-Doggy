@@ -4,6 +4,9 @@
  *   - obtenerDetalleHistorialApp(cliente, periodo, fechaIso)
  *
  * La cuenta es del CLIENTE (propietario): suma los cargos y pagos de todos sus perros.
+ * El listado es por clientes y muestra los perros entre paréntesis: «Antonio (Lumi)», «Paula (Bruno-Twix)».
+ * Los clientes «Hotel …» no salen en el listado ni cuentan en el pendiente de cobro.
+ * Cada apunte (cargo o pago) se puede modificar o eliminar: modificarApunteHistorialApp / eliminarApunteHistorialApp.
  * Los cargos/pagos sin perro (hotel, transporte) se asignan al cliente de la tabla hotel_clientes.
  * Saldo = pagado − generado  (negativo = el cliente debe).
  */
@@ -11,6 +14,7 @@
   "use strict";
   var C = window.DoggyCore, B = window.DoggyBackend;
   var sb = C.sb, norm = C.norm, sinSufijo = C.sinSufijo, comprobar = C.comprobar, deIso = C.deIso;
+  var esNombreHotelOculto = C.esNombreHotelOculto || function (n) { return norm(n).indexOf("hotel") === 0; };
   var MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
     "septiembre", "octubre", "noviembre", "diciembre"];
 
@@ -41,8 +45,8 @@
     return C.asegurarSesion().then(function () {
       return Promise.all([
         todo("cargos", "id,fecha,perro_id,nombre_perro,servicio,cargo"),
-        todo("pagos", "id,fecha,perro_id,nombre_perro,importe,caja"),
-        todo("perros", "id,cliente_id,nombre,nombre_config,estado"),
+        todo("pagos", "id,fecha,perro_id,nombre_perro,importe,caja,cierre_id,notas"),
+        todo("perros", "id,cliente_id,nombre,nombre_config,estado,fecha_baja_servicio"),
         todo("clientes", "id,nombre_completo,nombre_config"),
         sinId("hotel_clientes", "perro,cliente", "perro"),
         sinId("periodos", "nombre,indice,inicio,fin", "indice")
@@ -54,14 +58,29 @@
     });
   }
 
+  /* Nombre del cliente para mostrar: «Antonio». Si el nombre completo es genérico
+   * («Propietario/a de Eros», «Dueña de Karl y Tina») se usa el nombre de la cuenta sin paréntesis. */
+  function nombreVisible(c) {
+    var base = String(c.nombre_completo || "").trim();
+    if (!base || /^(propietari|duena|dueno)/.test(norm(base)))
+      base = String(c.nombre_config || base).replace(/\s*\([^)]*\)\s*/g, " ").replace(/\s+/g, " ").trim();
+    return base || "Sin nombre";
+  }
+
   function montar(cargos, pagos, perros, clientes, hoteles, periodos) {
-    var etiquetaCliente = {};
-    clientes.forEach(function (c) { etiquetaCliente[c.id] = c.nombre_config || c.nombre_completo || "Sin nombre"; });
+    var hoy = hoyIso();
+    var etiquetaCliente = {}, visibleCliente = {};
+    clientes.forEach(function (c) {
+      etiquetaCliente[c.id] = c.nombre_config || c.nombre_completo || "Sin nombre";
+      visibleCliente[c.id] = nombreVisible(c);
+    });
 
     var perroPorId = {}, perroPorNombre = {}, ambiguos = {};
     perros.forEach(function (p) {
+      var baja = p.fecha_baja_servicio && String(p.fecha_baja_servicio) <= hoy;
       var f = { id: p.id, cliente: etiquetaCliente[p.cliente_id] || "Sin cliente",
-        nombre: p.nombre_config || p.nombre, estado: norm(p.estado) };
+        clienteVisible: visibleCliente[p.cliente_id] || "Sin cliente",
+        nombre: p.nombre || p.nombre_config, estado: (baja ? "inactivo" : norm(p.estado)) };
       perroPorId[p.id] = f;
       [p.nombre, p.nombre_config].forEach(function (n) {
         var k = norm(sinSufijo(n));
@@ -77,44 +96,51 @@
 
     // cuentas por cliente
     var cuentas = {};
-    function cuenta(cliente) {
-      return cuentas[cliente] || (cuentas[cliente] = { cliente: cliente, perros: {}, movs: [] });
+    function cuenta(cliente, visible) {
+      var c = cuentas[cliente] || (cuentas[cliente] = { cliente: cliente, visible: visible || cliente, perros: {}, movs: [] });
+      if (visible && c.visible === c.cliente) c.visible = visible;
+      return c;
     }
     function resolver(perroId, nombre) {
       var f = perroId ? perroPorId[perroId] : null;
-      if (f) return { cliente: f.cliente, perro: f.nombre, ficha: f };
+      if (f) return { cliente: f.cliente, visible: f.clienteVisible, perro: f.nombre, ficha: f };
       var k = norm(sinSufijo(nombre));
       if (k && !ambiguos[k] && perroPorNombre[k])
-        return { cliente: perroPorNombre[k].cliente, perro: perroPorNombre[k].nombre, ficha: perroPorNombre[k] };
-      if (k && hotelPorNombre[k]) return { cliente: hotelPorNombre[k], perro: String(nombre || "").trim(), ficha: null };
+        return { cliente: perroPorNombre[k].cliente, visible: perroPorNombre[k].clienteVisible, perro: perroPorNombre[k].nombre, ficha: perroPorNombre[k] };
+      if (k && hotelPorNombre[k]) return { cliente: hotelPorNombre[k], visible: hotelPorNombre[k], perro: String(nombre || "").trim(), ficha: null };
       var t = sinSufijo(nombre) || "Sin asignar";
-      return { cliente: t, perro: String(nombre || "").trim(), ficha: null };
+      return { cliente: t, visible: t, perro: String(nombre || "").trim(), ficha: null };
+    }
+    function anotarPerro(c, d) {
+      if (d.ficha) c.perros[d.ficha.id] = d.ficha;
+      else c.perros["libre:" + norm(d.perro)] = { nombre: d.perro, estado: "libre" };
     }
 
     cargos.forEach(function (x) {
-      var d = resolver(x.perro_id, x.nombre_perro), c = cuenta(d.cliente);
+      var d = resolver(x.perro_id, x.nombre_perro), c = cuenta(d.cliente, d.visible);
       var servicio = String(x.servicio || "");
       var concepto = norm(servicio).indexOf("cortesia") >= 0 ? "Guardería de cortesía"
         : servicio.replace(/^Guarderia/, "Guardería");
-      c.movs.push({ fecha: String(x.fecha), orden: 0, concepto: concepto || "Cargo", perro: d.perro,
+      c.movs.push({ id: x.id, tabla: "cargos", fecha: String(x.fecha), orden: 0, concepto: concepto || "Cargo", perro: d.perro,
         generado: redondear(x.cargo), cobrado: 0 });
-      if (d.ficha) c.perros[d.ficha.id] = d.ficha; else c.perros["libre:" + norm(d.perro)] = { nombre: d.perro, estado: "libre" };
+      anotarPerro(c, d);
     });
     pagos.forEach(function (x) {
-      var d = resolver(x.perro_id, x.nombre_perro), c = cuenta(d.cliente);
-      c.movs.push({ fecha: String(x.fecha), orden: 1, concepto: x.caja ? "Pago · " + x.caja : "Pago", perro: d.perro,
-        generado: 0, cobrado: redondear(x.importe) });
-      if (d.ficha) c.perros[d.ficha.id] = d.ficha; else c.perros["libre:" + norm(d.perro)] = { nombre: d.perro, estado: "libre" };
+      var d = resolver(x.perro_id, x.nombre_perro), c = cuenta(d.cliente, d.visible);
+      c.movs.push({ id: x.id, tabla: "pagos", fecha: String(x.fecha), orden: 1, concepto: x.caja ? "Pago · " + x.caja : "Pago", perro: d.perro,
+        generado: 0, cobrado: redondear(x.importe), caja: x.caja || "", cierre: x.cierre_id || "", notas: x.notas || "" });
+      anotarPerro(c, d);
     });
     // clientes con perros pero sin movimientos todavía
     perros.forEach(function (p) {
       var f = perroPorId[p.id];
       if (f.estado === "inactivo") return;
-      cuenta(f.cliente).perros[f.id] = f;
+      cuenta(f.cliente, f.clienteVisible).perros[f.id] = f;
     });
 
     Object.keys(cuentas).forEach(function (k) {
       var c = cuentas[k];
+      c.oculto = esNombreHotelOculto(c.cliente) || esNombreHotelOculto(c.visible);   // clientes «Hotel …»
       c.movs.sort(function (a, b) { return a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : a.orden - b.orden; });
       var acum = 0;
       c.movs.forEach(function (m) { acum = redondear(acum + m.generado - m.cobrado); m.saldo = acum; }); // saldo = deuda acumulada
@@ -155,30 +181,41 @@
     return { inicio: "", texto: "Historial completo" };
   }
 
-  /* ---------- listado ---------- */
+  /* ---------- listado (un elemento por CLIENTE) ---------- */
+  /* Nombres de los perros del cliente: solo los activos; si no tiene ninguno activo, los que tengan. */
+  function nombresPerros(c) {
+    var todos = Object.keys(c.perros).map(function (i) { return c.perros[i]; });
+    var activos = todos.filter(function (p) { return p.estado !== "inactivo"; });
+    var lista = (activos.length ? activos : todos).map(function (p) { return String(p.nombre || "").trim(); })
+      .filter(function (n, i, a) { return n && a.indexOf(n) === i; });
+    lista.sort(function (a, b) { return a.localeCompare(b, "es", { sensitivity: "base" }); });
+    return lista;
+  }
+
   B.obtenerListadoHistorialConSaldosApp = function () {
     return cargar(true).then(function (datos) {
-      var perros = [], pendiente = 0;
+      var clientes = [], pendiente = 0;
       Object.keys(datos.cuentas).forEach(function (k) {
         var c = datos.cuentas[k];
+        if (c.oculto) return;                       // «Hotel …»: ni en la lista ni en el pendiente
         if (c.deuda > 0) pendiente += c.deuda;
-        var lista = Object.keys(c.perros).map(function (i) { return c.perros[i]; })
-          .filter(function (p) { return p.estado !== "inactivo" || c.movs.length; });
-        if (!lista.length) lista = [{ nombre: c.cliente }];
-        lista.forEach(function (p) {
-          perros.push({ perro: p.nombre, cliente: c.cliente, saldoActual: redondear(-c.deuda) });
-        });
+        var perros = nombresPerros(c);
+        var igual = perros.length === 1 && norm(perros[0]) === norm(c.visible);
+        var texto = perros.length && !igual ? c.visible + " (" + perros.join("-") + ")" : c.visible;
+        // «perro» lleva el texto que se ve en pantalla; «cliente» es la clave interna de la cuenta
+        clientes.push({ perro: texto, cliente: c.cliente, saldoActual: redondear(-c.deuda) });
       });
-      perros.sort(function (a, b) { return a.perro.localeCompare(b.perro, "es", { sensitivity: "base" }); });
-      return { perros: perros, pendienteCobroTotal: redondear(pendiente) };
+      clientes.sort(function (a, b) { return a.perro.localeCompare(b.perro, "es", { sensitivity: "base" }); });
+      return { perros: clientes, pendienteCobroTotal: redondear(pendiente) };
     });
   };
 
   /* ---------- detalle de un cliente ---------- */
   function filaMov(m) {
     var d = deIso(m.fecha);
-    return { concepto: m.concepto, fecha: m.fecha, fechaTexto: d ? C.textoFecha(d) : m.fecha, perro: m.perro,
-      generado: m.generado, cobrado: m.cobrado, saldo: m.saldo };
+    return { id: m.id, tabla: m.tabla, concepto: m.concepto, fecha: m.fecha, fechaTexto: d ? C.textoFecha(d) : m.fecha, perro: m.perro,
+      generado: m.generado, cobrado: m.cobrado, saldo: m.saldo,
+      caja: m.caja || "", cierre: m.cierre || "", notas: m.notas || "" };
   }
 
   B.obtenerDetalleHistorialApp = function (cliente, periodo, fechaIso) {
@@ -205,32 +242,8 @@
       generado = redondear(generado); cobrado = redondear(cobrado);
       var pendiente = hasta.length ? hasta[hasta.length - 1].saldo : 0;
 
-      var resumirMeses = periodo === "Completo" || periodo === "Año actual" || periodo === "Deuda hasta fecha";
-      var actual = periodoActual(periodos, hoy);
-      var claveActual = actual ? actual.nombre + "|" + actual.inicio : mesDe(hoy, periodos).clave;
-      var movimientos = [], detalleMeses = {};
-
-      var recientes = enPeriodo.slice().reverse(); // más nuevo primero
-      if (!resumirMeses) {
-        recientes.forEach(function (m) { movimientos.push(filaMov(m)); });
-      } else {
-        var meses = [], porClave = {};
-        recientes.forEach(function (m) {
-          var mes = mesDe(m.fecha, periodos);
-          var esActual = mes.clave === claveActual || (fin && mesDe(fin, periodos).clave === mes.clave);
-          if (esActual) { movimientos.push(filaMov(m)); return; }
-          var g = porClave[mes.clave];
-          if (!g) { g = porClave[mes.clave] = { mes: mes, movs: [], gen: 0, cob: 0 }; meses.push(g); }
-          g.movs.push(m); g.gen += m.generado; g.cob += m.cobrado;
-        });
-        // los meses ya van de más nuevo a más antiguo; se intercalan tras el mes en curso
-        meses.forEach(function (g) {
-          movimientos.push({ esResumen: true, resumenMes: true, claveMes: g.mes.clave, concepto: g.mes.nombre,
-            resumenGenerado: redondear(g.gen), resumenCobrado: redondear(g.cob), saldo: g.movs[0].saldo,
-            generado: 0, cobrado: 0 });
-          detalleMeses[g.mes.clave] = g.movs.map(filaMov);
-        });
-      }
+      // Lista plana, del apunte más nuevo al más antiguo. La pantalla los muestra de 100 en 100.
+      var movimientos = enPeriodo.slice().reverse().map(filaMov);
       if (saldoAnterior !== 0) {
         movimientos.push({ concepto: "Saldo anterior", fechaTexto: "Antes de " + C.textoFecha(deIso(inicio)),
           generado: saldoAnterior > 0 ? saldoAnterior : 0, cobrado: saldoAnterior < 0 ? -saldoAnterior : 0,
@@ -242,8 +255,57 @@
         generado: generado, cobrado: cobrado,
         pendiente: pendiente > 0 ? redondear(pendiente) : 0,
         saldoFavor: pendiente < 0 ? redondear(-pendiente) : 0,
-        movimientos: movimientos, detalleMeses: detalleMeses
+        movimientos: movimientos, detalleMeses: {}
       };
     });
   };
+
+  /* ---------- modificar / eliminar un apunte ---------- */
+  function fechaValida(f) {   // aaaa-mm-dd real (rechaza 2026-13-40 o 2026-02-31)
+    var d = /^\d{4}-\d{2}-\d{2}$/.test(String(f || "")) ? deIso(f) : null;
+    return !!d && C.aIso(d) === f;
+  }
+  function tablaValida(t) {
+    if (t !== "cargos" && t !== "pagos") throw new Error("Tipo de apunte no válido.");
+    return t;
+  }
+
+  B.modificarApunteHistorialApp = function (s) {
+    return Promise.resolve().then(function () { return modificarApunte(s || {}); });
+  };
+  function modificarApunte(s) {
+    var tabla = tablaValida(s.tabla), id = String(s.id || "");
+    if (!id) return Promise.reject(new Error("Falta el identificador del apunte."));
+    if (!fechaValida(s.fecha)) return Promise.reject(new Error("La fecha no es válida."));
+    var importe = Number(String(s.importe).replace(",", "."));
+    if (!isFinite(importe) || importe < 0) return Promise.reject(new Error("El importe no es válido."));
+    importe = redondear(importe);
+    var cambios = tabla === "cargos" ? { fecha: s.fecha, cargo: importe }
+      : { fecha: s.fecha, importe: importe, caja: String(s.caja || "").trim() || null };
+    if (tabla === "pagos" && importe <= 0) return Promise.reject(new Error("El importe del pago debe ser mayor que 0."));
+    return C.asegurarSesion().then(function () {
+      return sb.from(tabla).update(cambios).eq("id", id).select();
+    }).then(function (r) {
+      var filas = comprobar(r) || [];
+      if (!filas.length) throw new Error("No se encontró el apunte (puede que ya se haya borrado). Actualiza la pantalla.");
+      cache = null;
+      return { correcto: true, tabla: tabla, id: id };
+    });
+  }
+
+  B.eliminarApunteHistorialApp = function (s) {
+    return Promise.resolve().then(function () { return eliminarApunte(s || {}); });
+  };
+  function eliminarApunte(s) {
+    var tabla = tablaValida(s.tabla), id = String(s.id || "");
+    if (!id) return Promise.reject(new Error("Falta el identificador del apunte."));
+    return C.asegurarSesion().then(function () {
+      return sb.from(tabla).delete().eq("id", id).select();
+    }).then(function (r) {
+      var filas = comprobar(r) || [];
+      if (!filas.length) throw new Error("No se encontró el apunte (puede que ya se haya borrado). Actualiza la pantalla.");
+      cache = null;
+      return { correcto: true, tabla: tabla, id: id };
+    });
+  }
 })();

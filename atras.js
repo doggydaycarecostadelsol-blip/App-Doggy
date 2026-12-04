@@ -62,6 +62,8 @@
       if (!abierto(r)) return false;
       var baja = $("rgBajaNo");
       if (abierto(baja)) return pulsar(baja);
+      var precio = $("rgPrecioNo");
+      if (abierto(precio)) return pulsar(precio);
       var cancelarEdicion = $("rgCancelarEdicion");
       if (abierto(cancelarEdicion)) return pulsar(cancelarEdicion);
       var volver = r.querySelector(".rg-volver");
