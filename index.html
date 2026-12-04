@@ -2579,6 +2579,12 @@ body.asistencia-abierta {
 .historial-saldo{flex:0 0 auto;text-align:right;font-size:12px;font-weight:900;}
 .historial-saldo.deuda{color:#fca5a5;}.historial-saldo.favor{color:#93c5fd;}.historial-saldo.cero{color:#86efac;}
 .historial-ficha{padding-bottom:20px;}.historial-volver{margin:0 0 12px;padding:10px 12px;border:0;border-radius:11px;background:#20324f;color:#fff;font-weight:800;}
+.app:has(#vistaHistorialApp:not([hidden]) #fichaHistorialApp:not([hidden])) > .cabecera{display:none;}
+.historial-ficha-cabecera{display:flex;align-items:flex-start;gap:12px;margin:0 0 16px;}
+.historial-ficha-cabecera .historial-flecha{flex:none;width:44px;height:44px;margin:0;padding:0;display:grid;place-items:center;font-size:23px;cursor:pointer;}
+.historial-ficha-identidad{min-width:0;overflow-wrap:anywhere;}
+.historial-ficha-identidad h2{margin:0;color:#fff;font-size:clamp(21px,5vw,28px);}
+.historial-ficha-identidad p,.historial-periodo-ficha{margin:4px 0 0;color:#9fb0ca;font-size:13px;}
 .historial-resumen{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:13px 0;}
 .historial-resumen div{padding:12px 8px;border-radius:13px;background:#102038;text-align:center;}
 .historial-resumen span{display:block;color:#9fb0ca;font-size:10px;font-weight:800;}.historial-resumen strong{display:block;margin-top:5px;font-size:15px;}
@@ -5117,68 +5123,77 @@ span.insignia-metodo.otro{color:#d5dcea;background:radial-gradient(130% 150% at 
     </section>
 
     <section id="vistaHistorialApp" class="vista-historial-app" hidden>
-      <div class="historial-cabecera">
-        <button id="volverInicioHistorialApp" class="boton-volver-inicio" type="button">← Volver al inicio</button>
+      <div id="panelListadoHistorialApp">
+        <div class="historial-cabecera">
+          <button id="volverInicioHistorialApp" class="boton-volver-inicio" type="button">← Volver al inicio</button>
 
-        <div>
+          <div>
 
-          <h2>Historial</h2>
+            <h2>Historial</h2>
 
-          <p>Consulta la cuenta y los apuntes de cada cliente. Pulsa un apunte para modificarlo o eliminarlo.</p>
+            <p>Consulta la cuenta y los apuntes de cada cliente. Pulsa un apunte para modificarlo o eliminarlo.</p>
+
+          </div>
 
         </div>
 
+        <div class="historial-controles">
+
+          <label>
+
+            <span>Buscar cliente o perro</span>
+
+            <input id="buscarHistorialApp" type="search" placeholder="Escribe un nombre">
+
+          </label>
+
+          <label>
+
+            <span>Periodo</span>
+
+            <select id="periodoHistorialApp">
+
+              <option value="Completo">Historial completo</option>
+
+              <option value="Mes actual">Mes actual</option>
+
+              <option value="2 meses">Mes actual y anterior</option>
+
+              <option value="3 meses">Últimos 3 meses</option>
+
+              <option value="Año actual">Año actual</option>
+
+              <option value="Deuda hasta fecha">Deuda hasta fecha</option>
+
+            </select>
+
+          </label>
+
+          <label id="campoFechaHistorialApp" hidden>
+
+            <span>Fecha límite</span>
+
+            <input id="fechaHistorialApp" type="date">
+
+          </label>
+
+        </div>
+
+        <div id="estadoHistorialApp" class="historial-estado">Cargando historial...</div>
+
+        <div id="listaHistorialApp" class="historial-lista"></div>
       </div>
 
-      <div class="historial-controles">
+      <div id="fichaHistorialApp" class="historial-ficha" aria-labelledby="nombreClienteFichaHistorialApp" hidden>
 
-        <label>
-
-          <span>Buscar cliente o perro</span>
-
-          <input id="buscarHistorialApp" type="search" placeholder="Escribe un nombre">
-
-        </label>
-
-        <label>
-
-          <span>Periodo</span>
-
-          <select id="periodoHistorialApp">
-
-            <option value="Completo">Historial completo</option>
-
-            <option value="Mes actual">Mes actual</option>
-
-            <option value="2 meses">Mes actual y anterior</option>
-
-            <option value="3 meses">Últimos 3 meses</option>
-
-            <option value="Año actual">Año actual</option>
-
-            <option value="Deuda hasta fecha">Deuda hasta fecha</option>
-
-          </select>
-
-        </label>
-
-        <label id="campoFechaHistorialApp" hidden>
-
-          <span>Fecha límite</span>
-
-          <input id="fechaHistorialApp" type="date">
-
-        </label>
-
-      </div>
-
-      <div id="estadoHistorialApp" class="historial-estado">Cargando historial...</div>
-
-      <div id="listaHistorialApp" class="historial-lista"></div>
-
-      <div id="fichaHistorialApp" class="historial-ficha" hidden>
-
-        <button id="volverListaHistorialApp" type="button" class="historial-volver">← Volver al listado</button>
+        <div class="historial-ficha-cabecera">
+          <button id="volverListaHistorialApp" type="button" class="historial-volver historial-flecha"
+            aria-label="Volver al listado de clientes"><span aria-hidden="true">←</span></button>
+          <div class="historial-ficha-identidad">
+            <h2 id="nombreClienteFichaHistorialApp"></h2>
+            <p id="nombresPerrosFichaHistorialApp"></p>
+          </div>
+        </div>
 
         <div id="contenidoFichaHistorialApp"></div>
 
@@ -10338,6 +10353,7 @@ cargarGastosRecientes();
   let solicitudHistorialActiva = 0;
   let solicitudFichaHistorialActiva = 0;
   let posicionListaHistorial = 0;
+  let controlOrigenHistorial = null;
   let recorridoHistorial = [];
   let indiceRecorridoHistorial = -1;
 
@@ -10368,11 +10384,13 @@ cargarGastosRecientes();
     if (volver) {
       volver.addEventListener("click", function () {
         document.getElementById("fichaHistorialApp").hidden = true;
-        document.getElementById("listaHistorialApp").hidden = false;
-        document.getElementById("estadoHistorialApp").hidden = false;
+        document.getElementById("panelListadoHistorialApp").hidden = false;
         ++solicitudFichaHistorialActiva;
         if (listadoHistorialSucio) { listadoHistorialSucio = false; cargarListadoHistorialApp(); }
         requestAnimationFrame(function () {
+          const destino = controlOrigenHistorial?.isConnected ? controlOrigenHistorial : buscador;
+          destino.focus({ preventScroll: true });
+          cerrarSelectorHistorialApp_();
           window.scrollTo({ top: posicionListaHistorial, behavior: "instant" });
         });
       });
@@ -10452,6 +10470,9 @@ cargarGastosRecientes();
     const principal = document.querySelector("main.contenido");
     const vista = document.getElementById("vistaHistorialApp");
     if (principal) principal.hidden = true;
+    document.getElementById("fichaHistorialApp").hidden = true;
+    document.getElementById("panelListadoHistorialApp").hidden = false;
+    ++solicitudFichaHistorialActiva;
     vista.hidden = false;
     cargarListadoHistorialApp();
     window.scrollTo({ top:0, behavior:"smooth" });
@@ -10465,7 +10486,7 @@ cargarGastosRecientes();
   }
 
   function mostrarPendienteCobroHistorial_(importe) {
-    const vista = document.getElementById("vistaHistorialApp");
+    const vista = document.getElementById("panelListadoHistorialApp");
     if (!vista) return;
     let valor = document.getElementById("totalPendienteCobroHistorialApp");
     if (!valor) {
@@ -10580,9 +10601,11 @@ cargarGastosRecientes();
   }
 
   function cargarFichaHistorialApp(item) {
-    const listaVisible = document.getElementById("listaHistorialApp");
-    if (!listaVisible.hidden) {
+    const listado = document.getElementById("panelListadoHistorialApp");
+    const desdeListado = !listado.hidden;
+    if (desdeListado) {
       posicionListaHistorial = window.scrollY;
+      controlOrigenHistorial = document.activeElement;
       const texto = normalizarTextoCliente(document.getElementById("buscarHistorialApp").value);
       recorridoHistorial = listadoHistorialActual.filter(perro =>
         normalizarTextoCliente(perro.perro + " " + perro.cliente).includes(texto)
@@ -10597,9 +10620,13 @@ cargarGastosRecientes();
     const fecha = document.getElementById("fechaHistorialApp").value;
     const ficha = document.getElementById("fichaHistorialApp");
     const contenido = document.getElementById("contenidoFichaHistorialApp");
-    document.getElementById("listaHistorialApp").hidden = true;
-    document.getElementById("estadoHistorialApp").hidden = true;
+    document.getElementById("nombreClienteFichaHistorialApp").textContent = item.cliente;
+    const perros = document.getElementById("nombresPerrosFichaHistorialApp");
+    perros.textContent = item.perro || "";
+    perros.hidden = !item.perro;
+    listado.hidden = true;
     ficha.hidden = false;
+    if (desdeListado) document.getElementById("volverListaHistorialApp").focus({ preventScroll: true });
     contenido.innerHTML = '<div class="historial-estado">Cargando cuenta...</div>';
     window.scrollTo({ top: 0, behavior: "instant" });
     google.script.run
@@ -10617,11 +10644,12 @@ cargarGastosRecientes();
   function pintarFichaHistorialApp(datos, item) {
     const contenido = document.getElementById("contenidoFichaHistorialApp");
     contenido.innerHTML = "";
-    const titulo = document.createElement("div");
-    titulo.innerHTML = "<h2></h2><p></p>";
-    titulo.querySelector("h2").textContent = item.perro;
-    titulo.querySelector("p").textContent = datos.cliente + " · " + datos.periodo;
-    contenido.appendChild(titulo);
+    if (datos.periodo) {
+      const periodo = document.createElement("p");
+      periodo.className = "historial-periodo-ficha";
+      periodo.textContent = datos.periodo === "Historial completo" ? "Todos los apuntes" : datos.periodo;
+      contenido.appendChild(periodo);
+    }
     const navegacion = document.createElement("div");
     navegacion.style.cssText = "display:flex;align-items:center;gap:10px;margin:12px 0";
     const anterior = document.createElement("button");
