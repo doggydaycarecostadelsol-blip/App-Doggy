@@ -90,10 +90,16 @@
     ".rg-btn.peligro{border-color:#e7a3a3;color:#b42318;background:#fff3f2;}",
     ".rg-btn:disabled{opacity:.5;cursor:not-allowed;}",
     ".rg-btn:focus-visible,.rg-tab:focus-visible,.rg-item:focus-visible{outline:3px solid #2f6bff;outline-offset:2px;}",
-    ".rg-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px;}",
-    ".rg-stat{padding:12px;border-radius:12px;background:var(--tarjeta);border:1px solid var(--borde);}",
-    ".rg-stat span{display:block;color:var(--suave);font-size:12px;font-weight:700;}",
-    ".rg-stat strong{display:block;margin-top:4px;font-size:26px;color:var(--azul);}",
+    ".rg-apartado{padding:12px;border-radius:16px;border:1px solid var(--borde);background:var(--tarjeta);margin-bottom:12px;box-shadow:0 1px 3px rgba(15,29,69,.06);}",
+    ".rg-apartado .rg-titulo{margin-bottom:10px;}",
+    ".rg-apartado .rg-titulo h2{font-size:22px;}",
+    ".rg-apartado .rg-tabs{margin-bottom:10px;}",
+    ".rg-apartado .rg-cuenta{margin:2px 0 0;}",
+    ".rg-apartado .rg-buscar{margin-bottom:8px;}",
+    ".rg-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0;}",
+    ".rg-stat{padding:6px 8px;border-radius:10px;background:#f6f8fd;border:1px solid var(--borde);}",
+    ".rg-stat span{display:block;color:var(--suave);font-size:10.5px;font-weight:700;line-height:1.15;}",
+    ".rg-stat strong{display:block;margin-top:2px;font-size:18px;line-height:1.1;color:var(--azul);}",
     ".rg-stat.aviso{background:#fff7e0;border-color:#efd58a;}.rg-stat.aviso strong{color:#9a6a00;}",
     ".rg-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;}",
     ".rg-tab{min-height:44px;border-radius:10px;border:1px solid var(--borde);background:#fff;color:var(--texto);font-weight:800;font-size:14px;cursor:pointer;}",
@@ -200,6 +206,17 @@
       var b = e.target.closest(".cab-modulo");
       if (!b) return;
       if (b.dataset.modulo === "gestion") { volverInicio(); return; }
+      /* Facturas (app nueva, otra dirección): se abre en su propia pestaña, donde mantiene su acceso y funciona siempre.
+         Si en config.js pones FACTURAS_MODO: "dentro", se muestra dentro de esta app como antes. */
+      if (b.dataset.modulo === "facturas") {
+        var cfg = window.DOGGY_CONFIG || {};
+        if (cfg.FACTURAS_URL && cfg.FACTURAS_MODO !== "dentro") {
+          var w = null;
+          try { w = window.open(cfg.FACTURAS_URL, "_blank"); if (w) w.opener = null; } catch (x) { w = null; }
+          if (!w) window.location.href = cfg.FACTURAS_URL;
+          return;
+        }
+      }
       if (estado.modulo === b.dataset.modulo) return;
       abrir(b.dataset.modulo);
     });
@@ -329,20 +346,22 @@
     var pendientes = cl.filter(function (c) { return activo(c) && fichaIncompleta(c); }).length;
     raiz().innerHTML =
       '<div class="rg-wrap">' +
+      '<section class="rg-apartado" aria-label="Resumen">' +
       '<div class="rg-titulo"><div><h2>Clientes y perros</h2><p>Consulta las fichas o prepara una nueva alta.</p></div>' +
       '<div class="rg-botones"><button class="rg-btn" id="rgActualizar" type="button">↻ Actualizar</button>' +
       '<button class="rg-btn principal" id="rgNueva" type="button">+ Nueva alta</button></div></div>' +
       '<div class="rg-stats">' +
       '<div class="rg-stat"><span>Clientes</span><strong>' + cl.filter(activo).length + "</strong></div>" +
       '<div class="rg-stat"><span>Perros</span><strong>' + pe.filter(activo).length + "</strong></div>" +
-      '<div class="rg-stat' + (pendientes ? " aviso" : "") + '"><span>Fichas por completar</span><strong>' + pendientes + "</strong></div></div>" +
+      '<div class="rg-stat' + (pendientes ? " aviso" : "") + '"><span>Fichas por completar</span><strong>' + pendientes + "</strong></div></div></section>" +
+      '<section class="rg-apartado" aria-label="Buscador">' +
       '<div class="rg-tabs" role="tablist">' +
       '<button class="rg-tab' + (estado.tab === "perros" ? " activo" : "") + '" data-tab="perros" role="tab"><span class="rg-tabicono">' + pata(16) + '</span>Perros</button>' +
       '<button class="rg-tab' + (estado.tab === "clientes" ? " activo" : "") + '" data-tab="clientes" role="tab">Clientes</button></div>' +
       '<label class="rg-buscar"><span>' + (estado.tab === "perros" ? "Buscar perro o propietario" : "Buscar cliente o perro") + "</span>" +
       '<input id="rgBuscar" type="search" autocomplete="off" placeholder="' + (estado.tab === "perros" ? "Nombre del perro o propietario" : "Nombre, perro, teléfono o localidad") + '" value="' + esc(estado.q) + '"></label>' +
-      '<div class="rg-cuenta"><span id="rgCuenta"></span><label><input type="checkbox" id="rgBajas"' + (estado.bajas ? " checked" : "") + "> Mostrar bajas</label></div>" +
-      '<div class="rg-lista" id="rgLista"></div></div>';
+      '<div class="rg-cuenta"><span id="rgCuenta"></span><label><input type="checkbox" id="rgBajas"' + (estado.bajas ? " checked" : "") + "> Mostrar bajas</label></div></section>" +
+      '<section class="rg-apartado" aria-label="Lista"><div class="rg-lista" id="rgLista"></div></section></div>';
 
     $("rgActualizar").onclick = function () { cargar(true).then(function () { aviso("Datos actualizados"); }); };
     $("rgNueva").onclick = function () { nuevaAlta(); };
