@@ -31,6 +31,8 @@
     filtroVeh: "todos",
     busqueda: "",
     rep: null,                // formulario de repuesto
+    repLectura: false,        // true = ficha del repuesto solo para ver (hay que pulsar Editar)
+    visorFoto: "",            // foto abierta a pantalla completa
     repEditId: null,
     cargando: false,
     error: ""
@@ -149,7 +151,7 @@
   /* ---------- pintado ---------- */
   function titulo() {
     if (E.pantalla === "ficha") return tituloVeh(vehiculo(E.vehiculoId));
-    if (E.pantalla === "repuestoForm") return E.repEditId ? "Editar repuesto" : "Nuevo repuesto";
+    if (E.pantalla === "repuestoForm") return !E.repEditId ? "Nuevo repuesto" : (E.repLectura ? "Repuesto" : "Editar repuesto");
     return "Taller 🔧";
   }
   function pintar() {
@@ -305,7 +307,11 @@
   }
   function htmlRepuestoForm() {
     var r = E.rep || (E.rep = repVacio());
-    return '<div class="tl-tarjeta tl-rep-form" id="tlFormRepuesto">' +
+    var lec = !!(E.repEditId && E.repLectura);          // solo lectura hasta pulsar Editar
+    var enlace = urlSegura(r.enlace);
+    var h = '<div class="tl-tarjeta tl-rep-form' + (lec ? ' tl-rep-lectura' : '') + '" id="tlFormRepuesto">';
+    if (lec) h += '<button type="button" class="tl-boton" data-acc="editarRepAhora">✏️ Editar</button>';
+    h += '<fieldset class="tl-campos"' + (lec ? ' disabled' : '') + '>' +
       '<label>Vehículo compatible<select data-k="vehiculo_id">' +
       '<option value="">Elige un vehículo</option>' + E.vehiculos.map(function (v) {
         return '<option value="' + esc(v.id) + '"' + (r.vehiculo_id === v.id ? " selected" : "") + '>' + esc(tituloVeh(v)) + '</option>';
@@ -319,11 +325,37 @@
       '<datalist id="tlCantidades">' + CANTIDADES.map(function (c) { return '<option value="' + esc(c) + '">'; }).join("") + '</datalist>' +
       '<label>Enlace de compra<input type="url" data-k="enlace" placeholder="https://..." value="' + esc(r.enlace) + '" autocapitalize="none"></label>' +
       '<label>Observaciones<textarea data-k="observaciones" rows="3" placeholder="Ej. Comprobar compatibilidad por bastidor antes de pedir">' + esc(r.observaciones) + '</textarea></label>' +
-      (r.foto ? '<div class="tl-foto-prev"><img src="' + esc(r.foto) + '" alt="Foto del repuesto"><button type="button" class="tl-boton-borde" data-acc="quitarFoto">Quitar foto</button></div>' : "") +
-      '<label class="tl-boton-claro tl-foto-btn">📷 ' + (r.foto ? "Cambiar foto" : "Añadir foto") + '<input type="file" id="tlFoto" accept="image/*" hidden></label>' +
-      '<button type="button" class="tl-boton" data-acc="guardarRep"' + (r.procesandoFoto ? ' disabled>Cargando foto…' : '>Guardar repuesto') + '</button>' +
-      (E.repEditId ? '<button type="button" class="tl-boton-borrar" data-acc="borrarRep">🗑 Eliminar repuesto</button>' : "") +
-      '<p class="tl-aviso-nota">⚠️ Guarda siempre la referencia. Los enlaces de compra pueden cambiar o desaparecer.</p></div>';
+      '</fieldset>';
+    if (lec && enlace) h += '<a class="tl-boton-borde" href="' + esc(enlace) + '" target="_blank" rel="noopener noreferrer">↗ Abrir enlace</a>';
+    // la foto va fuera del bloque de campos para poder abrirla también en modo lectura
+    if (r.foto) {
+      h += '<div class="tl-foto-prev"><button type="button" class="tl-foto-abrir" data-acc="verFoto" aria-label="Ver la foto en grande">' +
+        '<img src="' + esc(r.foto) + '" alt="Foto del repuesto"><span class="tl-foto-lupa" aria-hidden="true">🔍 Ver</span></button>' +
+        (lec ? "" : '<button type="button" class="tl-boton-borde" data-acc="quitarFoto">Quitar foto</button>') + '</div>';
+    }
+    if (!lec) {
+      h += '<label class="tl-boton-claro tl-foto-btn">📷 ' + (r.foto ? "Cambiar foto" : "Añadir foto") + '<input type="file" id="tlFoto" accept="image/*" hidden></label>' +
+        '<button type="button" class="tl-boton" data-acc="guardarRep"' + (r.procesandoFoto ? ' disabled>Cargando foto…' : '>Guardar repuesto') + '</button>' +
+        (E.repEditId ? '<button type="button" class="tl-boton-claro" data-acc="cancelarRep">Cancelar edición</button>' : "") +
+        (E.repEditId ? '<button type="button" class="tl-boton-borrar" data-acc="borrarRep">🗑 Eliminar repuesto</button>' : "");
+    }
+    return h + '<p class="tl-aviso-nota">⚠️ Guarda siempre la referencia. Los enlaces de compra pueden cambiar o desaparecer.</p></div>';
+  }
+
+  /* visor de foto a pantalla completa */
+  function abrirVisor(src) {
+    cerrarVisor();
+    var v = document.createElement("div");
+    v.id = "tlVisor"; v.className = "tl-visor"; v.setAttribute("data-acc", "cerrarFoto"); v.setAttribute("role", "dialog");
+    v.innerHTML = '<button type="button" class="tl-visor-x" data-acc="cerrarFoto" aria-label="Cerrar">×</button><img alt="Foto del repuesto">';
+    v.querySelector("img").src = src;
+    $("tlVista").appendChild(v);
+    E.visorFoto = src;
+  }
+  function cerrarVisor() {
+    var v = $("tlVisor");
+    if (v) v.remove();
+    E.visorFoto = "";
   }
 
   /* ---------- acciones ---------- */
@@ -550,6 +582,7 @@
       especificacion: r.especificacion || "", cantidad: r.cantidad || "", precio: r.precio == null ? "" : fmtIn(r.precio),
       enlace: r.enlace || "", observaciones: r.observaciones || "", foto: r.foto || "" }
       : repVacio(E.filtroVeh !== "todos" ? E.filtroVeh : "");
+    E.repLectura = !!r;           // un repuesto ya guardado se abre solo para ver
     E.pantalla = "repuestoForm";
     window.scrollTo({ top: 0 });
     pintar();
@@ -584,6 +617,10 @@
       case "nuevoRep": abrirFormRepuesto(null); break;
       case "editarRep": abrirFormRepuesto(id); break;
       case "copiarRef": copiarReferencia(id); break;
+      case "editarRepAhora": E.repLectura = false; pintar(); break;
+      case "cancelarRep": abrirFormRepuesto(E.repEditId); break;
+      case "verFoto": if (E.rep && E.rep.foto) abrirVisor(E.rep.foto); break;
+      case "cerrarFoto": cerrarVisor(); break;
       case "quitarFoto": E.rep.procesandoFoto = null; E.rep.foto = ""; pintar(); break;
       case "guardarRep": guardarRepuesto(); break;
       case "borrarRep": borrarRepuesto(); break;
@@ -612,7 +649,8 @@
   /* Un paso atrás dentro del Taller. true = ha retrocedido; false = ya está en la primera pantalla. */
   function atras() {
     if (!abierto()) return false;
-    if (E.pantalla === "repuestoForm") { E.pantalla = "repuestos"; E.rep = null; E.repEditId = null; pintar(); window.scrollTo({ top: 0 }); return true; }
+    if ($("tlVisor")) { cerrarVisor(); return true; }
+    if (E.pantalla === "repuestoForm") { E.pantalla = "repuestos"; E.rep = null; E.repEditId = null; E.repLectura = false; pintar(); window.scrollTo({ top: 0 }); return true; }
     if (E.pantalla === "ficha") { E.pantalla = "lista"; E.editandoVisita = null; pintar(); window.scrollTo({ top: 0 }); return true; }
     if (E.pantalla === "repuestos") { E.pantalla = "lista"; E.error = ""; pintar(); window.scrollTo({ top: 0 }); return true; }
     return false;
@@ -709,6 +747,14 @@
     ".tl-foto-prev img{width:90px;height:90px;object-fit:contain;border-radius:10px;background:#f3f5fa;}",
     ".tl-foto-prev .tl-boton-borde{width:auto;}",
     ".tl-foto-btn{position:relative;}",
+    ".tl-campos{border:0;margin:0;padding:0;min-width:0;}",
+    ".tl-rep-lectura .tl-campos input:disabled,.tl-rep-lectura .tl-campos select:disabled,.tl-rep-lectura .tl-campos textarea:disabled{opacity:1;-webkit-text-fill-color:#0e1b3d;color:#0e1b3d;background:#f3f5fa;border-color:#e1e6f2;}",
+    ".tl-foto-abrir{position:relative;display:block;padding:0;border:0;background:none;cursor:zoom-in;border-radius:10px;}",
+    ".tl-foto-abrir img{display:block;}",
+    ".tl-foto-lupa{position:absolute;right:4px;bottom:4px;padding:2px 7px;border-radius:999px;background:rgba(14,27,61,.82);color:#fff;font-size:12px;font-weight:800;}",
+    ".tl-visor{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:rgba(3,8,18,.94);padding:12px;box-sizing:border-box;}",
+    ".tl-visor img{max-width:100%;max-height:100%;object-fit:contain;touch-action:pinch-zoom;}",
+    ".tl-visor-x{position:absolute;top:max(10px,env(safe-area-inset-top));right:12px;width:46px;height:46px;border:0;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;font-size:30px;line-height:1;cursor:pointer;}",
     ".tl-aviso-nota{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:#fdf3d8;font-size:13px;color:#4a3a10;}",
     ".tl-vacio{margin:18px 0;text-align:center;color:#5a6684;}",
     ".tl-error{margin:14px 0;padding:14px;border-radius:12px;background:#fde8e8;color:#8a1c1c;font-size:14px;}",
