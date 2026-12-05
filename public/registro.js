@@ -56,22 +56,24 @@
   /* ---------- estilos ---------- */
   var CSS = [
     /* cabecera clara: cuatro botones iguales (Gestión, Registro, Facturas, Taller) */
-    ".cabecera{display:grid!important;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;background:#fff!important;border-bottom:1px solid #d6deee!important;padding:0 10px 0 0!important;backdrop-filter:none!important;}",
+    ".cabecera{display:grid!important;grid-template-columns:minmax(0,1fr) auto;gap:0;align-items:center;background:#fff!important;border-bottom:1px solid #d6deee!important;padding:0!important;backdrop-filter:none!important;}",
     ".cab-modulos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));min-width:0;}",
     ".cab-modulo{--c:#12299a;--t:#f2f6ff;display:flex;align-items:center;justify-content:center;height:50px;padding:0 3px;border:0;border-left:1px solid #d6deee;border-bottom:4px solid var(--c);background:var(--t);cursor:pointer;min-width:0;opacity:.82;}",
     ".cab-modulo:first-child{border-left:0;}",
     ".cab-modulo img{display:block;width:100%;max-width:130px;height:32px;object-fit:contain;}",
-    ".cab-modulo[data-modulo=gestion]{--c:#7c3aed;--t:#f3edff;}",
+    ".cab-modulo[data-modulo=gestion]{--c:#2563eb;--t:#e6eeff;}",
     ".cab-modulo[data-modulo=registro]{--c:#22a05a;--t:#e8f7ee;}",
     ".cab-modulo[data-modulo=facturas]{--c:#f59e0b;--t:#fff4dc;}",
     ".cab-modulo[data-modulo=taller]{--c:#dc2626;--t:#fdeaea;}",
     ".cab-modulo.activo{opacity:1;background:#fff;box-shadow:inset 0 0 0 2px var(--c);}",
     ".cab-modulo:focus-visible{outline:3px solid #2f6bff;outline-offset:-3px;}",
-    ".cabecera .cabecera-acciones{gap:6px;}",
+    ".cabecera{grid-template-columns:minmax(0,1fr)!important;}",
+    ".cabecera .cabecera-acciones{gap:6px;padding:4px 8px;background:#f2f6ff;border-top:1px solid #d6deee;}",
+    ".cabecera:has(#botonInstalarApp[hidden]) .cabecera-acciones{display:none;}",
     ".cabecera .boton-icono{background:#eef2fb;border:1px solid #d6deee;color:#0b2a6f;}",
-    ".cabecera .boton-instalar{background:#e8f0ff;border-color:#9db8f0;color:#0b2a6f;font-size:0;padding:0 11px;}",
-    ".cabecera .boton-instalar::before{content:'⬇️';font-size:15px;}",
-    "@media(min-width:760px){.cabecera{padding:0 28px!important;}.cabecera .boton-instalar{font-size:12px;}.cabecera .boton-instalar::before{content:none;}.cab-modulos{max-width:760px;}.cab-modulo{height:54px;}}",
+    ".cabecera .boton-instalar{background:#e8f0ff;border-color:#9db8f0;color:#0b2a6f;font-size:12px;padding:0 11px;width:100%;min-height:34px;}",
+    
+    "@media(min-width:760px){.cabecera{padding:0!important;}.cabecera .boton-instalar{font-size:12px;}.cabecera .boton-instalar::before{content:none;}.cab-modulos{max-width:none;}.cab-modulo{height:54px;}}",
 
     /* vistas: estilo claro del Registro original */
     ".rg-vista{--fondo:#f3f6fc;--tarjeta:#fff;--borde:#d6deee;--texto:#0f1d45;--suave:#5b6a8c;--azul:#12299a;padding:18px 14px 110px;min-height:100vh;background:var(--fondo);color:var(--texto);}",
