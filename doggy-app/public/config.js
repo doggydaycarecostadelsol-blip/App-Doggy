@@ -3,8 +3,9 @@
 // la seguridad real la dan las políticas de la base de datos y el inicio de sesión.
 window.DOGGY_CONFIG = {
   SUPABASE_URL: "https://mupqpwvyxsrsrrqnxfge.supabase.co",
-  // Dirección /exec de la app de Facturas (Apps Script > Implementar > Aplicación web)
-  FACTURAS_URL: "https://script.google.com/macros/s/AKfycbykTXIJlrr8Zqq71AkKSKG1DHynXGjDGREhHNCMkxzaR55SmCb6W50CQyeTKROHldHGfQ/exec",
+  // Dirección de la app nueva de Facturas (proyecto doggy-facturas en Vercel).
+  // La app antigua de Google sigue accesible desde el botón "Correo y Drive" dentro de Facturas.
+  FACTURAS_URL: "https://facturas-doggy.vercel.app/",
   // (Opcional) Dirección de la app de Taller. Si no lo pones, se usa la que va incluida en esta misma web (taller-app).
   // Solo hace falta si algún día publicas el Taller como un proyecto aparte en Vercel.
   // TALLER_URL: "https://tu-taller.vercel.app/",
