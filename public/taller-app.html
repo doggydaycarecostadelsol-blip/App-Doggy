@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10224f">
+  <title>Doggy Taller</title>
+  <link rel="manifest" href="manifest-taller.json">
+  <link rel="icon" type="image/png" href="favicon-taller.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon-taller.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Taller">
+  <script src="config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <script src="supabase-shim.js"></script>
+  <script src="taller.js"></script>
+  <script src="pwa.js"></script>
+  <script>
+    /* Solo cuando se abre suelta (app instalada o en una pestaña propia) el botón atrás del móvil
+       retrocede dentro del Taller. Dentro de la app principal lo gestiona esa app. */
+    if (window.self === window.top) {
+      var s = document.createElement("script");
+      s.src = "atras.js";
+      document.head.appendChild(s);
+    }
+  </script>
+</head>
+<body>
+  <noscript>Esta app necesita JavaScript.</noscript>
+</body>
+</html>

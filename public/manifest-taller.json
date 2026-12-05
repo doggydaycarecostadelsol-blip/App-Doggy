@@ -1,0 +1,18 @@
+{
+  "id": "doggy-taller",
+  "name": "Doggy Taller",
+  "short_name": "Taller",
+  "description": "Vehículos, reparaciones y repuestos de Doggy Day Care.",
+  "lang": "es",
+  "start_url": "taller-app",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f1f4fa",
+  "theme_color": "#10224f",
+  "icons": [
+    { "src": "icon-taller-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-taller-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-taller-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
