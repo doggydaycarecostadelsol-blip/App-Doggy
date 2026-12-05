@@ -42,6 +42,8 @@ La misma pantalla que la app de Apps Script, ahora con **Supabase** (datos), **G
 
 ## Registro y Facturas (cabecera)
 - La cabecera lleva el logo **Gestión** (vuelve al inicio) y tres accesos con logo: **Registro**, **Facturas** y **Taller**.
+  Los cuatro logos tienen la misma carita y el mismo tamaño, cada uno con su insignia y su color (Gestión violeta, Registro verde, Facturas ámbar, Taller rojo con llave roja).
+- Inicio: en **Efectivo personal**, Jorge, Rodrigo e Historial van cada uno en su fila, a la misma altura que los eventos. El bloque "Datos en Excel" ya no se ve en el inicio (el código sigue ahí; para volver a mostrarlo, borra la regla `#seccionBackupDoggy{display:none!important;}` de `public/index.html`).
 - **Registro** (`public/registro.js`) sustituye a la app de Apps Script: lista de perros y clientes con búsqueda, alta
   (cliente nuevo o existente, varios perros, días, ruta y posición de recogida, pantalla de revisión), ficha editable y baja/reactivar.
   Usa las tablas `clientes` y `perros` que ya existen: **no hace falta ejecutar ningún SQL nuevo**.

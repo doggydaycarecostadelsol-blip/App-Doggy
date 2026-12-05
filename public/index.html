@@ -3107,6 +3107,16 @@ body.asistencia-abierta {
 .inicio-accesos .boton-historial-inicio{min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:5px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:linear-gradient(160deg,#101d36,#0a1428);color:#cbd5e6;cursor:pointer;}
 .inicio-accesos .boton-historial-inicio span{font-size:26px;line-height:1;}
 .inicio-accesos .boton-historial-inicio small{font-size:13px;font-weight:800;}
+/* Efectivo personal: Jorge, Rodrigo e Historial, cada uno en su fila, con la misma altura que los eventos */
+.inicio-doble .panel-inicio h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(11px,3.2vw,14px);}
+.inicio-doble .cajas-personales-grid{display:contents;}
+.inicio-doble .caja-persona-card{align-items:center;justify-content:center;text-align:center;padding:6px 8px;width:100%;box-sizing:border-box;}
+.inicio-doble .caja-persona-card span{font-size:clamp(12px,3.4vw,14px);}
+.inicio-doble .caja-persona-card strong{font-size:clamp(15px,4.6vw,19px);}
+.inicio-doble .caja-persona-card small{font-size:10px;}
+.inicio-accesos .boton-historial-inicio{width:100%;box-sizing:border-box;}
+/* Se quita de la pantalla de inicio el bloque "Datos en Excel" (el código sigue en la app) */
+#seccionBackupDoggy{display:none!important;}
 /* Eventos próximos: a 7 días o menos, amarillo claro; a 3 días o menos (o hoy), rojo */
 .evento-card.evento-aviso,.evento-app-fila.evento-aviso{background:#fff3a3;border-color:#eab308;}
 .evento-card.evento-aviso strong,.evento-card.evento-aviso .evento-icono,.evento-app-fila.evento-aviso,.evento-app-fila.evento-aviso *{color:#3b2a00;}
