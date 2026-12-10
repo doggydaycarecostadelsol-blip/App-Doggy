@@ -2641,6 +2641,8 @@ body.asistencia-abierta {
 .eventos-app-formulario label>span{display:block;margin-bottom:6px;color:#b9c8db;font-size:12px;font-weight:800;}
 .eventos-app-formulario input,.eventos-app-formulario select,.eventos-app-formulario textarea{width:100%;box-sizing:border-box;padding:13px 14px;border:1px solid #304663;border-radius:13px;background:#13253e;color:#fff;font:inherit;}
 .eventos-app-formulario textarea{resize:vertical;}
+.evento-app-detalle-auto{display:grid;gap:8px;padding:14px;border:1px solid #31527c;border-radius:14px;background:#102844;}
+.evento-app-detalle-auto[hidden]{display:none;}.evento-app-detalle-auto p{display:flex;justify-content:space-between;gap:14px;margin:0;color:#aebfd5;font-size:12px;}.evento-app-detalle-auto strong{color:#fff;text-align:right;}.evento-app-detalle-auto a{color:#93c5fd;font-weight:900;}
 .eventos-app-acciones{display:grid;grid-template-columns:auto auto 1fr;gap:8px;margin-top:4px;}
 .eventos-app-acciones button{min-height:44px;padding:10px 13px;border:0;border-radius:12px;color:#fff;font-weight:900;}
 .eventos-app-secundario{background:#263b58;}.eventos-app-eliminar{background:#991b1b;}.eventos-app-guardar{background:#1473e6;}
@@ -4047,6 +4049,8 @@ span.insignia-metodo.otro{color:#d5dcea;background:radial-gradient(130% 150% at 
           <div id="listaCompletaEventosApp" class="eventos-app-lista"></div>
 
           <form id="formularioEventoApp" class="eventos-app-formulario" hidden>
+
+            <div id="detalleCumpleanosAutomaticoApp" class="evento-app-detalle-auto" hidden></div>
 
             <label>
 
@@ -10937,14 +10941,31 @@ cargarGastosRecientes();
     if (acciones) acciones.hidden = true;
     if (formulario) formulario.hidden = false;
 
+    const automatico = !!(evento && evento.automatico);
     document.getElementById("tipoEventoApp").value = evento ? evento.tipo : "Cumpleaños";
     document.getElementById("fechaEventoApp").value = evento ? evento.fechaBaseIso : "";
     document.getElementById("tituloEventoApp").value = evento ? evento.titulo : "";
     document.getElementById("personaEventoApp").value = evento ? evento.persona : "";
     document.getElementById("notasEventoApp").value = evento ? evento.notas : "";
     document.getElementById("repeticionEventoApp").value = evento ? evento.repeticion : "Cada año";
-    document.getElementById("eliminarEventoApp").hidden = !eventoEditandoAppId;
-    ponerTexto("tituloPanelEventosApp", eventoEditandoAppId ? "Editar evento" : "Nuevo evento");
+    document.getElementById("eliminarEventoApp").hidden = !eventoEditandoAppId || automatico;
+    document.getElementById("guardarEventoApp").hidden = automatico;
+    ["tipoEventoApp","fechaEventoApp","tituloEventoApp","personaEventoApp","notasEventoApp","repeticionEventoApp"].forEach(id => {
+      document.getElementById(id).disabled = automatico;
+    });
+    const detalleAuto = document.getElementById("detalleCumpleanosAutomaticoApp");
+    detalleAuto.hidden = !automatico;
+    detalleAuto.innerHTML = "";
+    if (automatico) {
+      const datos = [
+        ["Perro", evento.persona || "—"], ["Nacimiento", evento.fechaNacimientoTexto || "—"],
+        ["Cumple", (evento.edad || "—") + (evento.edad === 1 ? " año" : " años")],
+        ["Dueño", evento.propietario || "Propietario pendiente"], ["Estado", evento.estado || "—"]
+      ];
+      datos.forEach(d => { const p = document.createElement("p"), s = document.createElement("span"), v = document.createElement("strong"); s.textContent=d[0]; v.textContent=d[1]; p.append(s,v); detalleAuto.appendChild(p); });
+      if (evento.documentosUrl) { const a=document.createElement("a"); a.href=evento.documentosUrl; a.target="_blank"; a.rel="noopener"; a.textContent="Abrir documentación / pasaporte"; detalleAuto.appendChild(a); }
+    }
+    ponerTexto("tituloPanelEventosApp", automatico ? "Cumpleaños" : (eventoEditandoAppId ? "Editar evento" : "Nuevo evento"));
     actualizarCamposTipoEventoApp();
   }
 

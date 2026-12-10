@@ -11,7 +11,7 @@ La misma pantalla que la app de Apps Script, ahora con **Supabase** (datos), **G
 | Pagos: crear, editar, borrar, listado por tramos de 15 días | ✅ |
 | Gastos: crear, editar, borrar, listado | ✅ |
 | Cajas personales (Jorge y Rodri): fondos y cierre de caja | ✅ |
-| Eventos | ✅ |
+| Eventos y cumpleaños anuales automáticos desde Registro | ✅ |
 | Historial por cliente con saldos, apuntes editables y precio por fechas (`public/historial.js`, `public/precios.js`) | ✅ |
 | Programar varias asistencias, cambio de servicio, transporte/hotel habitual | ⏳ pendiente |
 | Datos en Excel: **Exportar a Excel** e **Importar desde Excel** (sustituyen a las copias de Drive) | ✅ |
@@ -53,6 +53,7 @@ La misma pantalla que la app de Apps Script, ahora con **Supabase** (datos), **G
 - Al guardar un alta con días fijos se generan los días previstos (los «días verdes») hasta el final del último periodo; al cambiar los días de un perro se regeneran desde hoy, y al darlo de baja se quitan los futuros.
 
 ## Cambios recientes
+- **Cumpleaños automáticos:** la fecha de nacimiento de la ficha de Registro crea por sí sola el evento anual. Al abrirlo se ve perro, nacimiento, edad que cumple, dueño, estado y enlace a su documentación. Los antiguos con fecha conocida viven en una tabla separada y nunca entran en rutas, asistencia ni cobros. **Ejecutar una vez `db/migracion_cumpleanos_automaticos.sql` en Supabase > SQL Editor.**
 - **Registro:** la ficha del perro se abre en lectura, con **Editar** y **Dar de baja** arriba. La baja pide una fecha: se conservan todos los datos, y desde esa fecha se paran su ruta y sus días de salida y figura como INACTIVO.
 - **Hotel (Programar asistencia):** la ida y la vuelta son opcionales y ya no se rellenan solas. En el listado de asistencia el perro lleva una marca **I** (ida) o **V** (vuelta).
 - **Base de datos:** ejecutar una vez `db/migracion_movimiento_hotel.sql` en Supabase > SQL Editor.

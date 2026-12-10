@@ -4,7 +4,7 @@
 create extension if not exists "pgcrypto";
 
 -- Borra las tablas de esta app si ya existían (solo las nuestras).
-drop table if exists auditoria, cambios_plan, hotel_clientes, eventos,
+drop table if exists auditoria, cambios_plan, hotel_clientes, cumpleanos_perros, eventos,
   cajas_personas_movimientos, gastos, pagos, cierres_caja, asistencia,
   servicios, perros, clientes, cargos, periodos, categorias_gasto cascade;
 
@@ -199,6 +199,22 @@ create table eventos (
   actualizado_en timestamptz default now()
 );
 
+-- Perros antiguos que ya no usan la guardería pero a los que se quiere felicitar.
+-- Van separados de perros para que no entren en rutas, asistencia, cobros ni historial.
+create table cumpleanos_perros (
+  id uuid primary key default gen_random_uuid(),
+  nombre text not null,
+  fecha_nacimiento date not null,
+  propietario text,
+  estado text not null default 'ANTIGUO',
+  documentos_url text,
+  notas text,
+  felicitacion_activa boolean not null default true,
+  creado_en timestamptz default now(),
+  actualizado_en timestamptz default now(),
+  unique (nombre, fecha_nacimiento)
+);
+
 create table hotel_clientes (
   perro text primary key,             -- 'Hotel Canela', 'Transporte 40 Pastores'...
   cliente text,
@@ -241,7 +257,7 @@ declare t text;
 begin
   foreach t in array array[
     'clientes','perros','servicios','asistencia','cierres_caja','pagos',
-    'gastos','cajas_personas_movimientos','eventos','hotel_clientes',
+    'gastos','cajas_personas_movimientos','eventos','cumpleanos_perros','hotel_clientes',
     'cambios_plan','auditoria','cargos','periodos','categorias_gasto'
   ] loop
     execute format('alter table %I enable row level security', t);

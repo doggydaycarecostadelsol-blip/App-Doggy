@@ -23,11 +23,11 @@ const T = {
   cajas_personas_movimientos: [
     { id: 'm1', num: 1, fecha_hora: '2026-11-01T00:00:00Z', persona: 'Jorge', tipo: 'INICIO', importe: 0, notas: '', id_solicitud: null },
     { id: 'm2', num: 2, fecha_hora: '2026-11-01T00:00:00Z', persona: 'Rodri', tipo: 'INICIO', importe: 0, notas: '', id_solicitud: null }],
-  eventos: [], perro_precios: []
+  eventos: [], cumpleanos_perros: [], perro_precios: []
 };
 function fake() { return { auth: { onAuthStateChange: () => {}, getSession: async () => ({ data: { session: {} } }) }, from(t) {
   let f = [], modo = 'select', pl = null, lim = null, ord = null, devolver = false;
-  const op = { eq: (a, b) => r => r[a] === b, gte: (a, b) => r => r[a] >= b, lte: (a, b) => r => r[a] <= b, lt: (a, b) => r => r[a] < b,
+  const op = { eq: (a, b) => r => r[a] === b, is: (a, b) => r => b === null ? r[a] == null : r[a] === b, gte: (a, b) => r => r[a] >= b, lte: (a, b) => r => r[a] <= b, lt: (a, b) => r => r[a] < b,
     in: (a, b) => r => b.includes(r[a]), like: (a, b) => r => String(r[a]).startsWith(b.replace('%', '')),
     not: (a, o, b) => r => r[a] !== null && r[a] !== undefined };
   const b = { select(){ devolver = true; return b; }, order(c){ ord = c; return b; }, range(){ return b; }, limit(x){ lim = x; return b; },
@@ -106,5 +106,10 @@ const falla = (p, re) => p.then(() => assert.fail('debía fallar'), e => assert(
   const ev = await B.guardarEventoApp({ tipo: 'Cumpleaños', titulo: 'Alpha', fecha: '2020-12-01', persona: 'Alpha' }); assert(ev.ok);
   let lista = await B.obtenerEventosApp(); assert.equal(lista.length, 1); assert(/años$/.test(lista[0].tituloMostrar));
   await B.eliminarEventoApp(ev.id); lista = await B.obtenerEventosApp(); assert.equal(lista.length, 0);
+  T.perros[0].fecha_nacimiento = '2016-08-12'; T.perros[0].clientes = { nombre_completo: 'Alejandra' }; T.perros[0].pasaporte_url = 'https://drive.test/alpha';
+  T.cumpleanos_perros.push({ id: 'ant1', nombre: 'Mac', fecha_nacimiento: '2021-11-05', propietario: null, estado: 'ANTIGUO', felicitacion_activa: true });
+  lista = await B.obtenerEventosApp(); assert.equal(lista.length, 2);
+  const cumpleRegistro = lista.find(x => x.persona === 'Alpha'); assert(cumpleRegistro.automatico); assert.equal(cumpleRegistro.propietario, 'Alejandra'); assert.equal(cumpleRegistro.documentosUrl, 'https://drive.test/alpha');
+  const cumpleAntiguo = lista.find(x => x.persona === 'Mac'); assert.equal(cumpleAntiguo.estado, 'ANTIGUO'); assert.equal(cumpleAntiguo.propietario, 'Propietario pendiente');
   console.log('TODAS LAS PRUEBAS OK');
 })().catch(e => { console.error('FALLO:', e.message); process.exit(1); });

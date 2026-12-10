@@ -648,34 +648,71 @@
   var ICONOS = { "Cumpleaños": "🎂", "Cita": "📅", "ITV": "🚐", "Pago": "💳", "Festivo": "🎉", "Vacaciones": "🏖️", "Otro": "📌" };
   var DIAS_MIN = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
 
+  function eventoPreparado(e, hoy) {
+    var base = deIso(String(e.fecha || "").slice(0, 10));
+    if (!e.id || !base) return null;
+    var tipo = e.tipo || "Otro", rep = e.repeticion || "No repetir", prox = new Date(base);
+    if (rep === "Cada año" || tipo === "Cumpleaños") {
+      var ano = hoy.getFullYear();
+      var ult = new Date(ano, base.getMonth() + 1, 0).getDate();
+      prox = new Date(ano, base.getMonth(), Math.min(base.getDate(), ult));
+      if (prox < hoy) {
+        ult = new Date(ano + 1, base.getMonth() + 1, 0).getDate();
+        prox = new Date(ano + 1, base.getMonth(), Math.min(base.getDate(), ult));
+      }
+    }
+    if (prox < hoy) return null;
+    var edad = tipo === "Cumpleaños" && base.getFullYear() < prox.getFullYear() ? prox.getFullYear() - base.getFullYear() : 0;
+    var titulo = e.titulo || "Evento";
+    return { id: e.id, tipo: tipo, fechaBaseIso: aIso(base), fechaProximaIso: aIso(prox),
+      fechaTexto: C.textoFecha(prox), fechaNacimientoTexto: C.textoFecha(base),
+      fechaCorta: DIAS_MIN[prox.getDay()] + " " + prox.getDate() + "/" + MESES[prox.getMonth()].toLowerCase() + "/" + prox.getFullYear(),
+      titulo: titulo, tituloMostrar: titulo + (edad > 0 ? " · " + edad + (edad === 1 ? " año" : " años") : ""),
+      persona: e.persona || "", propietario: e.propietario || "", estado: e.estado || "",
+      notas: e.notas || "", repeticion: rep, edad: edad, automatico: !!e.automatico,
+      perroId: e.perroId || "", documentosUrl: e.documentosUrl || "",
+      icono: ICONOS[tipo] || "📌", orden: prox.getTime() };
+  }
+
   B.obtenerEventosApp = function () {
     return sesion().then(function () {
-      return sb.from("eventos").select("id,tipo,fecha,titulo,perro_o_persona,notas,repeticion").range(0, 999);
-    }).then(function (r) {
+      return Promise.all([
+        sb.from("eventos").select("id,tipo,fecha,titulo,perro_o_persona,notas,repeticion").range(0, 999),
+        sb.from("perros").select("id,nombre,nombre_config,fecha_nacimiento,estado,pasaporte_url,clientes(nombre_completo)").not("fecha_nacimiento", "is", null).range(0, 999),
+        sb.from("cumpleanos_perros").select("id,nombre,fecha_nacimiento,propietario,estado,documentos_url,notas").eq("felicitacion_activa", true).range(0, 999)
+      ]);
+    }).then(function (rs) {
       var hoy = dia(new Date());
-      return (comprobar(r) || []).map(function (e) {
-        var base = deIso(String(e.fecha || "").slice(0, 10));
-        if (!e.id || !base) return null;
-        var tipo = e.tipo || "Otro", rep = e.repeticion || "No repetir", prox = new Date(base);
-        if (rep === "Cada año" || tipo === "Cumpleaños") {
-          var ano = hoy.getFullYear();
-          var ult = new Date(ano, base.getMonth() + 1, 0).getDate();
-          prox = new Date(ano, base.getMonth(), Math.min(base.getDate(), ult));
-          if (prox < hoy) {
-            ult = new Date(ano + 1, base.getMonth() + 1, 0).getDate();
-            prox = new Date(ano + 1, base.getMonth(), Math.min(base.getDate(), ult));
-          }
-        }
-        if (prox < hoy) return null;
-        var edad = tipo === "Cumpleaños" && base.getFullYear() < prox.getFullYear() ? prox.getFullYear() - base.getFullYear() : 0;
-        var titulo = e.titulo || "Evento";
-        return { id: e.id, tipo: tipo, fechaBaseIso: aIso(base), fechaProximaIso: aIso(prox),
-          fechaTexto: C.textoFecha(prox),
-          fechaCorta: DIAS_MIN[prox.getDay()] + " " + prox.getDate() + "/" + MESES[prox.getMonth()].toLowerCase() + "/" + prox.getFullYear(),
-          titulo: titulo, tituloMostrar: titulo + (edad > 0 ? " · " + edad + (edad === 1 ? " año" : " años") : ""),
-          persona: e.perro_o_persona || "", notas: e.notas || "", repeticion: rep,
-          icono: ICONOS[tipo] || "📌", orden: prox.getTime() };
-      }).filter(Boolean).sort(function (a, b) { return a.orden - b.orden || a.titulo.localeCompare(b.titulo); });
+      var manuales = (comprobar(rs[0]) || []).map(function (e) { return eventoPreparado({
+        id: e.id, tipo: e.tipo, fecha: e.fecha, titulo: e.titulo, persona: e.perro_o_persona,
+        notas: e.notas, repeticion: e.repeticion
+      }, hoy); });
+      var registro = (comprobar(rs[1]) || []).map(function (p) {
+        var cliente = p.clientes || {};
+        return eventoPreparado({ id: "cumple-registro-" + p.id, tipo: "Cumpleaños", fecha: p.fecha_nacimiento,
+          titulo: "Cumpleaños de " + (p.nombre_config || p.nombre), persona: p.nombre_config || p.nombre,
+          propietario: cliente.nombre_completo || "Propietario pendiente", estado: p.estado || "ACTIVO",
+          repeticion: "Cada año", automatico: true, perroId: p.id, documentosUrl: p.pasaporte_url || "",
+          notas: "Cumpleaños automático desde la ficha de Registro." }, hoy);
+      });
+      var antiguos = (comprobar(rs[2]) || []).map(function (p) { return eventoPreparado({
+        id: "cumple-antiguo-" + p.id, tipo: "Cumpleaños", fecha: p.fecha_nacimiento,
+        titulo: "Cumpleaños de " + p.nombre, persona: p.nombre,
+        propietario: p.propietario || "Propietario pendiente", estado: p.estado || "ANTIGUO",
+        repeticion: "Cada año", automatico: true, documentosUrl: p.documentos_url || "", notas: p.notas || ""
+      }, hoy); });
+      var automaticos = registro.concat(antiguos).filter(Boolean);
+      var clavesAutomaticas = {};
+      automaticos.forEach(function (e) {
+        clavesAutomaticas[String(e.persona || "").toLowerCase().trim() + "|" + e.fechaBaseIso] = true;
+      });
+      manuales = manuales.filter(function (e) {
+        if (!e || e.tipo !== "Cumpleaños") return !!e;
+        return !clavesAutomaticas[String(e.persona || "").toLowerCase().trim() + "|" + e.fechaBaseIso];
+      });
+      return manuales.concat(automaticos).filter(Boolean).sort(function (a, b) {
+        return a.orden - b.orden || a.titulo.localeCompare(b.titulo);
+      });
     });
   };
   B.guardarEventoApp = function (d) {
