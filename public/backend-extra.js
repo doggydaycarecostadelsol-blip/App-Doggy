@@ -179,7 +179,7 @@
     return {
       fila: g.id, fechaIso: g.fecha, fechaTexto: textoDia(g.fecha), concepto: g.concepto || "",
       categoria: g.categoria || "", importe: redondear(g.importe), iva: g.iva === true,
-      metodo: g.metodo || "", notas: g.notas || ""
+      metodo: g.metodo || "", notas: g.notas || "", facturaId: g.factura_id || "", tallerVisitaId: g.taller_visita_id || ""
     };
   }
   function detallesDiarios(f, ini, fin) {
@@ -331,7 +331,7 @@
       inicio = desplazar(fin, -14); sig = desplazar(inicio, -1);
     } catch (e) { return Promise.reject(e); }
     var tabla = esPago ? "pagos" : "gastos";
-    var cols = esPago ? "id,fecha,nombre_perro,perro_id,importe,caja,cierre_id" : "id,fecha,concepto,categoria,importe,iva,metodo,notas,cierre_id";
+    var cols = esPago ? "id,fecha,nombre_perro,perro_id,importe,caja,cierre_id" : "id,fecha,concepto,categoria,importe,iva,metodo,notas,cierre_id,factura_id,taller_visita_id";
     return sesion().then(function () {
       return Promise.all([
         sb.from(tabla).select(cols).gte("fecha", inicio).lte("fecha", fin).range(0, 999),
@@ -349,7 +349,7 @@
           if (!x.categoria && importe === 0) return;
           regs.push({ fechaIso: x.fecha, fechaTexto: textoDia(x.fecha), importe: importe, metodo: x.metodo || "",
             fila: x.id, concepto: x.concepto || "", categoria: x.categoria || "", iva: x.iva === true,
-            notas: x.notas || "", cierre: x.cierre_id || "" });
+            notas: x.notas || "", cierre: x.cierre_id || "", facturaId: x.factura_id || "", tallerVisitaId: x.taller_visita_id || "" });
         }
       });
       regs.sort(function (a, b) { return a.fechaIso < b.fechaIso ? 1 : a.fechaIso > b.fechaIso ? -1 : 0; });
@@ -476,7 +476,8 @@
       var categoria = o.categorias.filter(function (c) { return norm(c) === norm(s.categoria); })[0];
       if (!categoria) throw new Error("Selecciona una categoría válida.");
       var fila = { fecha: iso, concepto: concepto, categoria: categoria, importe: importe, iva: s.iva === true,
-        metodo: metodo, notas: String(s.notas || "").trim() };
+        metodo: metodo, notas: String(s.notas || "").trim(), factura_id: String(s.facturaId || "").trim() || null,
+        taller_visita_id: String(s.tallerVisitaId || "").trim() || null };
       var previo = id ? sb.from("gastos").select("id,fecha,importe,cierre_id").eq("id", id).limit(1)
         : Promise.resolve(null);
       return Promise.resolve(previo).then(function (p) {
@@ -489,12 +490,13 @@
           if ((String(s.fechaOriginal || "") && String(s.fechaOriginal) !== actual.fecha) ||
               (isFinite(orig) && Math.abs(orig - Number(actual.importe)) > 0.009))
             throw new Error("Ese gasto ha cambiado. Actualiza la lista antes de editarlo.");
-          op = sb.from("gastos").update(fila).eq("id", id);
-        } else op = sb.from("gastos").insert(fila);
+          op = sb.from("gastos").update(fila).eq("id", id).select("id").single();
+        } else op = sb.from("gastos").insert(fila).select("id").single();
         return op.then(function (x) {
-          comprobar(x);
+          var guardado = comprobar(x);
           return { correcto: true, fechaTexto: C.textoFecha(fecha), concepto: concepto, categoria: categoria,
-            importe: importe, iva: fila.iva, metodo: metodo };
+            importe: importe, iva: fila.iva, metodo: metodo, fila: guardado && guardado.id,
+            facturaId: fila.factura_id || "", tallerVisitaId: fila.taller_visita_id || "" };
         });
       });
     });

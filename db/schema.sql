@@ -161,6 +161,8 @@ create table gastos (
   metodo text,
   notas text,
   cierre_id text references cierres_caja(id),
+  factura_id uuid,
+  taller_visita_id uuid,
   creado_en timestamptz default now()
 );
 create index on gastos (fecha);

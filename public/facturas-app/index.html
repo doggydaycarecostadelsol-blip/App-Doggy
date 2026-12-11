@@ -1,0 +1,160 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="theme-color" content="#173eaa"><link rel="manifest" href="./manifest.json?v=13"><link rel="icon" href="./icon-192-v6.png"><link rel="apple-touch-icon" href="./apple-touch-icon-v6.png"><title>Facturas · Doggy Day Care</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<style>
+:root{--navy:#112e9c;--navy2:#1b2f6b;--gold:#dfb84f;--bg:#f4f6fb;--card:#fff;--text:#171923;--muted:#6b7280;--line:#e4e7ef;--danger:#c9342e}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif}.hidden{display:none!important}button,input,select{font:inherit}button{cursor:pointer}.screen{min-height:100vh}.top{background:linear-gradient(135deg,var(--navy2),var(--navy));color:#fff;padding:18px 16px 24px;border-radius:0 0 23px 23px}.top-inner,.content{max-width:760px;margin:auto}.top-row{display:flex;align-items:center;gap:12px}.top h1{font-size:20px;margin:0}.top p{font-size:11px;margin:3px 0 0;opacity:.76}.back{border:1px solid #ffffff55;background:#ffffff16;color:#fff;border-radius:10px;width:36px;height:34px;font-size:19px}.content{padding:16px 14px 80px}.home-title{margin:8px 0 4px;color:var(--navy2)}.home-sub{margin:0 0 17px;color:var(--muted);font-size:13px}.menu{display:grid;grid-template-columns:1fr 1fr;gap:12px}.menu-btn{min-height:112px;border:0;border-radius:18px;background:#fff;box-shadow:0 8px 24px #17245812;text-align:left;padding:17px;color:var(--navy2)}.menu-btn .ico{font-size:25px}.menu-btn strong{display:block;font-size:16px;margin-top:8px}.menu-btn small{display:block;color:var(--muted);margin-top:4px}.legacy{display:block;margin-top:14px;text-align:center;color:var(--navy);font-size:12px;text-decoration:none}.periods{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:14px}.periods button{border:1px solid var(--line);background:#fff;color:var(--navy2);border-radius:10px;padding:9px 3px;font-size:11px;font-weight:700}.periods button.active{background:var(--navy);color:#fff;border-color:var(--navy)}.summary{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.summary div{background:#fff;border-radius:13px;padding:12px;box-shadow:0 4px 15px #1724580c}.summary span{display:block;color:var(--muted);font-size:11px}.summary strong{display:block;color:var(--navy2);margin-top:4px}.search{width:100%;border:1px solid var(--line);border-radius:12px;background:#fff;padding:13px;margin-bottom:12px}.list{display:grid;gap:10px}.invoice,.provider-card{background:#fff;border-radius:15px;padding:14px;box-shadow:0 4px 16px #1724580d}.invoice-head,.provider-head{display:flex;justify-content:space-between;gap:10px}.provider-name{font-weight:750}.date{font-size:12px;color:var(--muted);margin-top:3px}.amount{font-weight:800;color:var(--navy);white-space:nowrap}.tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}.tag{background:#eef2ff;color:var(--navy2);font-size:10px;border-radius:999px;padding:5px 8px}.actions{display:flex;gap:6px;margin-top:11px}.actions button,.actions a{flex:1;text-align:center;text-decoration:none;border:1px solid var(--line);background:#fff;color:var(--navy2);border-radius:9px;padding:8px 4px;font-size:11px;font-weight:650}.empty{text-align:center;color:var(--muted);padding:38px 8px}.form-card{background:#fff;border-radius:18px;padding:16px;box-shadow:0 7px 25px #17245810}.form{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:grid;gap:5px}.field.full{grid-column:1/-1}.field label{font-size:11px;color:var(--muted);font-weight:700}.field input,.field select{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px;background:#fff}.provider-field{position:relative}.provider-suggestions{position:absolute;z-index:20;top:100%;left:0;right:0;margin-top:4px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 35px #15204a2b;max-height:220px;overflow:auto}.provider-suggestions button{display:block;width:100%;text-align:left;padding:11px;border:0;border-bottom:1px solid var(--line);background:#fff}.provider-suggestions strong,.provider-suggestions small{display:block}.provider-suggestions small{color:var(--muted)}.vat-lines{display:grid;gap:8px}.vat-line{display:grid;grid-template-columns:1fr 76px 1fr 34px;gap:6px;align-items:end;background:#f7f8fc;border:1px solid var(--line);border-radius:11px;padding:8px}.vat-line label{font-size:9px}.vat-line input{padding:8px}.vat-remove{height:34px;border:0;border-radius:8px;background:#fbeceb;color:var(--danger);font-size:18px}.btn{border:0;border-radius:11px;padding:12px;font-weight:750;background:var(--navy);color:#fff}.btn.secondary{background:#fff;color:var(--navy);border:1px solid var(--line)}.form-actions{grid-column:1/-1;display:flex;gap:8px}.form-actions button{flex:1}.login-screen{position:fixed;inset:0;z-index:40;background:linear-gradient(145deg,var(--navy2),var(--navy));display:grid;place-items:center;padding:20px}.login-card{width:min(92vw,390px);background:#fff;border-radius:22px;padding:25px}.login-card h2{color:var(--navy);margin:0}.login-card p{color:var(--muted);font-size:13px}.login-card form{display:grid;gap:12px}.login-card input{border:1px solid var(--line);border-radius:11px;padding:13px}.login-error{min-height:18px;color:var(--danger);font-size:12px}.logout{margin-top:24px;width:100%;border:0;background:none;color:var(--muted);font-size:12px}
+/* Acabado profesional */
+:root{--navy:#173eaa;--navy2:#10245f;--gold:#e4b83f;--bg:#f3f5fa;--line:#dde3ef;--soft:#f7f9fd}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:var(--bg)}
+#app-viewport{position:fixed;inset:auto 0 auto;top:var(--viewport-top,0px);height:100dvh;height:var(--viewport-height,100dvh);overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:none;background:var(--bg);scroll-padding:12px}
+#app-viewport .screen{min-height:100%}
+#app-viewport .content{padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+
+/* Teclado abierto: se deja un hueco debajo del contenido para poder subir las últimas casillas (y el botón Guardar)
+   por encima del teclado. Sin este hueco, lo de abajo queda tapado y no hay forma de desplazarlo hacia arriba. */
+#app-viewport.con-teclado .content{padding-bottom:calc(var(--espacio-teclado,340px) + env(safe-area-inset-bottom,0px))}
+#app-viewport .login-screen{position:relative;inset:auto;min-height:100%;align-items:safe center}
+#login-screen:not(.hidden) ~ .screen{display:none}
+.field input,.field select,textarea,input[type=search],.login-card input{font-size:16px}
+body{letter-spacing:-.01em}.top{padding:21px 17px 29px;background:linear-gradient(135deg,#10245f 0%,#173eaa 72%,#2558d3 100%);box-shadow:0 12px 30px #10245f22}.top h1{font-size:21px;letter-spacing:.01em}.top p{font-size:12px}.content{padding:20px 14px 90px}.home-title{font-size:22px;margin-top:5px}.home-sub{font-size:14px;margin-bottom:20px}
+.menu{gap:14px}.menu-btn{position:relative;min-height:132px;padding:18px;border:1px solid #e8ebf3;border-radius:20px;box-shadow:0 10px 28px #14235d12;transition:.18s transform,.18s box-shadow;overflow:hidden}.menu-btn:active{transform:scale(.98)}.menu-btn:after{content:"";position:absolute;right:-20px;bottom:-24px;width:78px;height:78px;border-radius:50%;background:#eef3ff}.menu-btn .ico{position:relative;z-index:1;display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:linear-gradient(145deg,#edf2ff,#dfe8ff);color:var(--navy)}.menu-btn .ico svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}.menu-btn strong{position:relative;z-index:1;font-size:16px;margin-top:11px}.menu-btn small{position:relative;z-index:1;font-size:11px;line-height:1.35}
+.panel{background:#fff;border:1px solid #e6eaf2;border-radius:18px;padding:14px;margin-bottom:18px;box-shadow:0 7px 22px #1724580d}.panel-title{display:flex;align-items:center;gap:8px;margin:0 0 11px;color:var(--navy2);font-size:13px;font-weight:800}.panel-title svg{width:17px;height:17px;fill:none;stroke:var(--navy);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.results-head{display:flex;align-items:end;justify-content:space-between;margin:3px 2px 11px}.results-head h2{font-size:16px;color:var(--navy2);margin:0}.results-head span{font-size:11px;color:var(--muted)}
+.periods{grid-template-columns:repeat(2,1fr);gap:8px;margin:0}.periods button{min-height:40px;padding:8px 7px;border-radius:11px;background:var(--soft);font-size:11px}.periods button:last-child{grid-column:1/-1}.periods button.active{background:linear-gradient(135deg,var(--navy2),var(--navy));box-shadow:0 6px 15px #173eaa2f}.summary{margin:12px 0 0;gap:9px}.summary div{background:var(--soft);border:1px solid #e8ecf4;box-shadow:none;padding:11px 12px}.summary strong{font-size:17px}.search-wrap{position:relative}.search-wrap svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:18px;height:18px;fill:none;stroke:#8791a8;stroke-width:2;stroke-linecap:round}.search{margin:0;padding:13px 13px 13px 42px;background:var(--soft)}
+.invoice,.provider-card{border:1px solid #e7eaf2;border-left:4px solid #d9e3ff;border-radius:16px;box-shadow:0 5px 17px #1724580c}.provider-card{border-left-color:var(--gold)}.amount{font-size:16px}.actions button,.actions a{background:var(--soft)}.form-card{border:1px solid #e6eaf2;box-shadow:0 9px 28px #17245810}.field input,.field select{background:#fbfcff}.back{display:grid;place-items:center}.back svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.login-card{box-shadow:0 24px 70px #08143b66}.brand-mark{display:grid;place-items:center;width:50px;height:50px;border-radius:15px;background:linear-gradient(145deg,var(--navy2),var(--navy));color:#fff;margin-bottom:14px}.brand-mark svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media(min-width:560px){.periods{grid-template-columns:repeat(5,1fr)}.periods button:last-child{grid-column:auto}}
+@media(max-width:520px){.menu-btn{min-height:125px}.form{grid-template-columns:1fr}.field.full,.form-actions{grid-column:1}.vat-line{grid-template-columns:1fr 65px 1fr 32px}.top h1{font-size:19px}}
+
+#gestoria-summary{margin-top:16px}
+.gestoria-totales{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px;margin:12px 0 16px}
+.gestoria-totales dt{font-weight:600}
+.gestoria-totales dd{margin:0;text-align:right;overflow-wrap:anywhere}
+#gestoria-status{font-size:.9rem;line-height:1.45;margin:12px 0}
+#gestoria-status:empty{display:none}
+#gestoria-problems{color:#982013;font-size:.88rem;padding-left:22px}
+#gestoria-problems li{margin-bottom:12px}
+#gestoria-problems li a,#gestoria-problems li input{display:block;margin-top:6px;max-width:100%}
+#gestoria-download{margin-top:8px;text-align:center;text-decoration:none}
+#gestoria-screen button:disabled{opacity:.55;cursor:default}
+</style></head><body>
+<div id="app-viewport">
+<section id="login-screen" class="login-screen"><div class="login-card"><div class="brand-mark"><svg viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6z"/><path d="M15 3v4h4M9 11h6M9 15h6"/></svg></div><h2>FACTURAS</h2><p>DOGGY DAY CARE · Acceso privado</p><form id="login-form"><input id="login-email" type="email" placeholder="Correo electrónico" required><input id="login-password" type="password" placeholder="Contraseña" required><div id="login-error" class="login-error"></div><button class="btn">Entrar</button></form></div></section>
+<section id="home" class="screen"><header class="top"><div class="top-inner"><h1>FACTURAS</h1><p>DOGGY DAY CARE · Gestión</p></div></header><main class="content"><h2 class="home-title">¿Qué quieres hacer?</h2><p class="home-sub">Gestiona facturas, documentos y proveedores</p><div class="menu"><button class="menu-btn" data-go="form"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><strong>Nueva Factura</strong><small>Registrar datos y documento</small></button><button class="menu-btn" data-go="invoices"><span class="ico"><svg viewBox="0 0 24 24"><path d="M6 3h9l3 3v15H6z"/><path d="M15 3v4h4M9 11h6M9 15h6"/></svg></span><strong>Mis Facturas</strong><small>Consulta por trimestre o año</small></button><button class="menu-btn" data-go="search"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/></svg></span><strong>Buscar Facturas</strong><small>Proveedor, CIF, número o importe</small></button><button class="menu-btn" data-go="providers"><span class="ico"><svg viewBox="0 0 24 24"><path d="M4 21V8l8-5 8 5v13"/><path d="M8 21v-7h8v7M8 9h.01M12 9h.01M16 9h.01"/></svg></span><strong>Proveedores</strong><small>Totales facturados por periodo</small></button><button class="menu-btn" data-go="gestoria"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></span><strong>Preparar trimestre</strong><small>Facturas y Excel del trimestre</small></button></div><a id="legacy-link" class="legacy" target="_blank">Abrir Correo y Drive</a><button id="logout" class="logout">Cerrar sesión</button></main></section>
+<section id="form-screen" class="screen hidden"><header class="top"><div class="top-inner top-row"><button class="back" data-back><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><div><h1 id="form-title">Nueva Factura</h1><p>Completa y revisa los datos</p></div></div></header><main class="content"><div class="form-card"><form id="invoice-form" class="form"><input type="hidden" id="id"><div class="field"><label>Fecha</label><input id="fecha" type="date" required></div><div class="field provider-field"><label>Proveedor</label><input id="proveedor" autocomplete="off" required><div id="provider-suggestions" class="provider-suggestions hidden"></div></div><div class="field"><label>CIF</label><input id="cif"></div><div class="field"><label>Nº factura</label><input id="numero_factura"></div><div class="field full"><label>Desglose de IVA</label><div id="vat-lines" class="vat-lines"></div><button type="button" class="btn secondary" id="add-vat">+ Añadir otro IVA</button></div><input id="iva_porcentaje" type="hidden"><div class="field"><label>Base total</label><input id="base" readonly></div><div class="field"><label>IVA total</label><input id="iva_importe" readonly></div><div class="field full"><label>Total factura</label><input id="total" readonly></div><div class="field"><label>Forma de pago</label><select id="forma_pago"><option>Efectivo</option><option>Tarjeta</option><option>Transferencia</option><option>Otro</option></select></div><div class="field"><label>Categoría</label><input id="categoria"></div><div class="field full"><label>Foto o PDF</label><input id="documento" type="file" accept="application/pdf,image/jpeg,image/png,image/webp"><small id="documento-actual"></small></div><div class="form-actions"><button type="button" class="btn secondary" data-back>Cancelar</button><button id="save" class="btn">Guardar</button></div></form></div></main></section>
+<section id="invoices-screen" class="screen hidden"><header class="top"><div class="top-inner top-row"><button class="back" data-back><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><div><h1>Mis Facturas</h1><p>Listado por periodo</p></div></div></header><main class="content"><section class="panel"><div class="panel-title"><svg viewBox="0 0 24 24"><path d="M8 2v3M16 2v3M3 9h18M5 4h14a2 2 0 0 1 2 2v15H3V6a2 2 0 0 1 2-2Z"/></svg>Selecciona el periodo</div><div class="periods" id="invoice-periods"></div><div class="summary"><div><span>Número de facturas</span><strong id="invoice-count">0</strong></div><div><span>Importe total</span><strong id="invoice-total">0,00 €</strong></div></div></section><div class="results-head"><h2>Facturas del periodo</h2><span>Ordenadas por fecha</span></div><div id="invoice-list" class="list"></div></main></section>
+<section id="search-screen" class="screen hidden"><header class="top"><div class="top-inner top-row"><button class="back" data-back><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><div><h1>Buscar Facturas</h1><p>Busca en todo el historial</p></div></div></header><main class="content"><section class="panel"><div class="panel-title"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/></svg>Buscar una factura</div><div class="search-wrap"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/></svg><input id="invoice-search" class="search" placeholder="Proveedor, CIF, número o importe"></div><div id="search-count" class="date" style="margin-top:9px"></div></section><div class="results-head"><h2>Resultados</h2></div><div id="search-list" class="list"></div></main></section>
+<section id="providers-screen" class="screen hidden"><header class="top"><div class="top-inner top-row"><button class="back" data-back><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><div><h1>Proveedores</h1><p>Total facturado por periodo</p></div></div></header><main class="content"><section class="panel"><div class="panel-title"><svg viewBox="0 0 24 24"><path d="M8 2v3M16 2v3M3 9h18M5 4h14a2 2 0 0 1 2 2v15H3V6a2 2 0 0 1 2-2Z"/></svg>Periodo y búsqueda</div><div class="periods" id="provider-periods"></div><div class="search-wrap" style="margin-top:12px"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/></svg><input id="provider-search" class="search" placeholder="Buscar un proveedor"></div></section><div class="results-head"><h2>Resumen por proveedor</h2><span>Total y facturas</span></div><div id="provider-list" class="list"></div></main></section>
+<section id="gestoria-screen" class="screen hidden">
+  <header class="top">
+    <div class="top-inner top-row">
+      <button id="gestoria-back" type="button" class="back" aria-label="Volver al inicio">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+      </button>
+      <div><h1>Preparar trimestre</h1><p>Facturas y Excel del trimestre</p></div>
+    </div>
+  </header>
+  <main class="content">
+    <div class="form-card">
+      <form id="gestoria-form" class="form">
+        <div class="field"><label for="gestoria-year">Año</label><input id="gestoria-year" type="number" min="2000" step="1" inputmode="numeric" required></div>
+        <div class="field">
+          <label for="gestoria-quarter">Trimestre</label>
+          <select id="gestoria-quarter">
+            <option value="1">1.º trimestre · enero a marzo</option>
+            <option value="2">2.º trimestre · abril a junio</option>
+            <option value="3">3.º trimestre · julio a septiembre</option>
+            <option value="4">4.º trimestre · octubre a diciembre</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="gestoria-files">Documentos adicionales (opcional)</label>
+          <input id="gestoria-files" type="file" accept=".pdf,.xlsx,.xls,.csv,.png,.jpg,.jpeg" multiple aria-describedby="gestoria-files-help">
+          <small id="gestoria-files-help">Por ejemplo, los ingresos del banco. Se guardan aparte dentro del ZIP.</small>
+        </div>
+        <button id="gestoria-review" class="btn" type="submit">Revisar trimestre</button>
+      </form>
+    </div>
+    <section id="gestoria-summary" class="panel hidden" aria-labelledby="gestoria-summary-title">
+      <h2 id="gestoria-summary-title" class="panel-title">Resumen del trimestre</h2>
+      <dl class="gestoria-totales">
+        <dt>Facturas</dt><dd id="gestoria-count"></dd>
+        <dt>Base imponible</dt><dd id="gestoria-base"></dd>
+        <dt>IVA</dt><dd id="gestoria-vat"></dd>
+        <dt>Total</dt><dd id="gestoria-total"></dd>
+      </dl>
+      <ul id="gestoria-problems" class="hidden"></ul>
+      <button id="gestoria-send" class="btn" type="button" disabled>Preparar ZIP</button>
+      <a id="gestoria-download" class="btn hidden" download>Descargar ZIP</a>
+    </section>
+    <p id="gestoria-status" role="status" aria-live="polite"></p>
+  </main>
+</section>
+</div>
+<script src="./config.js"></script><script src="./vendor/jszip-3.10.1.min.js"></script><script src="./gestoria.js?v=12"></script><script src="./leer-pdf.js?v=15"></script><script src="./app.js?v=14"></script><script>
+/* Dentro de Doggy utiliza el service worker principal. */
+(function(){
+ const viewport=window.visualViewport;
+ if(!viewport)return;
+ const app=document.getElementById('app-viewport');
+ let alto=-1,arriba=-1,frame=0;
+ function actualizar(){
+  frame=0;
+  if(Math.abs(viewport.scale-1)>=0.02)return;
+  const altura=Math.max(1,Math.round(viewport.height));
+  const borde=Math.max(0,Math.round(viewport.offsetTop));
+  if(altura!==alto){alto=altura;app.style.setProperty('--viewport-height',alto+'px');}
+  if(borde!==arriba){arriba=borde;app.style.setProperty('--viewport-top',arriba+'px');}
+ }
+ function programar(){if(!frame)frame=requestAnimationFrame(actualizar);}
+ viewport.addEventListener('resize',programar);
+ viewport.addEventListener('scroll',programar);
+ window.addEventListener('resize',programar);
+ window.addEventListener('pageshow',programar);
+ actualizar();
+})();
+</script>
+<script>
+/* Teclado del móvil: al tocar una casilla se reserva un hueco debajo del formulario y se sube la casilla a la parte
+   de arriba de la pantalla, para que se vea lo que se escribe y se pueda seguir hasta la última casilla. */
+(function(){
+ const app=document.getElementById('app-viewport');
+ if(!app)return;
+ const CAMPOS='input:not([type=file]):not([type=hidden]):not([type=checkbox]):not([type=radio]):not([readonly]),select,textarea';
+ let base=app.clientHeight,activo=null,salida=0;
+ function esCampo(el){return !!(el&&el.matches&&el.matches(CAMPOS)&&app.contains(el));}
+ function espacio(){
+  const actual=app.clientHeight;
+  if(actual>base)base=actual;
+  if(actual<base*0.85)return 96;                       // el navegador ya ha encogido la pantalla por el teclado
+  return Math.round(Math.min(420,Math.max(260,base*0.5))); // el teclado tapa la parte de abajo: se reserva su altura
+ }
+ function revelar(el){
+  if(activo!==el||!el.isConnected)return;
+  const c=app.getBoundingClientRect(),r=el.getBoundingClientRect();
+  const margen=Math.round(Math.min(app.clientHeight*0.22,130));   // deja a la vista la etiqueta de la casilla
+  const destino=Math.max(0,Math.round(app.scrollTop+(r.top-c.top)-margen));
+  if(Math.abs(destino-app.scrollTop)>2)app.scrollTo({top:destino,behavior:'smooth'});
+ }
+ document.addEventListener('focusin',function(e){
+  const el=e.target;
+  if(!esCampo(el))return;
+  clearTimeout(salida);
+  activo=el;
+  app.style.setProperty('--espacio-teclado',espacio()+'px');
+  app.classList.add('con-teclado');
+  [100,350,750].forEach(function(ms){setTimeout(function(){revelar(el);},ms);});   // el teclado tarda en abrirse
+ });
+ document.addEventListener('focusout',function(){
+  clearTimeout(salida);
+  salida=setTimeout(function(){                       // si pasa a otra casilla no se quita el hueco
+   if(esCampo(document.activeElement))return;
+   activo=null;app.classList.remove('con-teclado');
+  },200);
+ });
+ function recalcular(){   // girar el móvil / el teclado encoge la pantalla
+  if(!activo){base=app.clientHeight;return;}
+  setTimeout(function(){if(activo)app.style.setProperty('--espacio-teclado',espacio()+'px');},160);   // tras ajustar la altura
+ }
+ window.addEventListener('resize',recalcular);
+ if(window.visualViewport)window.visualViewport.addEventListener('resize',recalcular);
+})();
+</script></body></html>

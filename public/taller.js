@@ -426,6 +426,9 @@
       trabajos.forEach(function (t) { t.visita_id = id; });
       chk(await sb.from("taller_trabajos").insert(trabajos));
       aviso(E.editandoVisita ? "Cambios guardados" : "Visita guardada");
+      if (new URL(window.location.href).searchParams.get("modo") === "gasto" && window.parent !== window) {
+        window.parent.postMessage({ tipo: "doggy-taller-guardado", visitaId: id, vehiculoId: E.vehiculoId, total: r2(total) }, window.location.origin);
+      }
       E.editandoVisita = null; E.form = formVacio(); E.abierta = id;
       await cargarVisitas();
     } catch (e) { aviso("Error: " + mensajeError(e)); }

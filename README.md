@@ -10,6 +10,7 @@ La misma pantalla que la app de Apps Script, ahora con **Supabase** (datos), **G
 | Perros de hoy: confirmar, añadir, cancelar, deshacer, rutas | ✅ |
 | Pagos: crear, editar, borrar, listado por tramos de 15 días | ✅ |
 | Gastos: crear, editar, borrar, listado | ✅ |
+| Gastos vinculados con Facturas y Taller, también después de guardarlos | ✅ |
 | Cajas personales (Jorge y Rodri): fondos y cierre de caja | ✅ |
 | Eventos y cumpleaños anuales automáticos desde Registro | ✅ |
 | Historial por cliente con saldos, apuntes editables y precio por fechas (`public/historial.js`, `public/precios.js`) | ✅ |
@@ -53,6 +54,7 @@ La misma pantalla que la app de Apps Script, ahora con **Supabase** (datos), **G
 - Al guardar un alta con días fijos se generan los días previstos (los «días verdes») hasta el final del último periodo; al cambiar los días de un perro se regeneran desde hoy, y al darlo de baja se quitan los futuros.
 
 ## Cambios recientes
+- **Gastos, Facturas y Taller:** la pantalla de Gastos conserva su diseño. Antes del listado aparece **FACTURA**. Cada gasto puede vincularse con una factura y/o una reparación al crearlo o al editarlo más adelante. Al seleccionar **Mantenimiento vehículos** se abre Taller y, al aceptar, se vuelve al mismo gasto. Factura y Taller no duplican el importe. Ejecutar una vez `db/migracion_gastos_facturas_taller.sql` en Supabase > SQL Editor.
 - **Cumpleaños automáticos:** la fecha de nacimiento de la ficha de Registro crea por sí sola el evento anual. Al abrirlo se ve perro, nacimiento, edad que cumple, dueño, estado y enlace a su documentación. Los antiguos con fecha conocida viven en una tabla separada y nunca entran en rutas, asistencia ni cobros. **Ejecutar una vez `db/migracion_cumpleanos_automaticos.sql` en Supabase > SQL Editor.**
 - **Registro:** la ficha del perro se abre en lectura, con **Editar** y **Dar de baja** arriba. La baja pide una fecha: se conservan todos los datos, y desde esa fecha se paran su ruta y sus días de salida y figura como INACTIVO.
 - **Hotel (Programar asistencia):** la ida y la vuelta son opcionales y ya no se rellenan solas. En el listado de asistencia el perro lleva una marca **I** (ida) o **V** (vuelta).

@@ -2562,6 +2562,15 @@ body.asistencia-abierta {
   font-weight: 700;
 }
 
+/* Enlaces opcionales del gasto. Mantienen los colores y botones actuales de Doggy. */
+.acciones-vinculos-gasto{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.estado-vinculo-gasto{display:block;margin-top:4px;font-size:12px;font-weight:700;opacity:.72;}
+.integracion-gasto{position:fixed;inset:0;z-index:10020;background:#07111f;display:flex;flex-direction:column;}
+.integracion-gasto[hidden]{display:none;}
+.integracion-gasto-cabecera{display:flex;align-items:center;gap:12px;padding:10px 12px;background:#07111f;color:#fff;}
+.integracion-gasto-cabecera strong{flex:1;}
+.integracion-gasto iframe{display:block;width:100%;height:100%;border:0;background:#fff;}
+
 .vista-historial-app{padding:18px 14px 105px;min-height:100vh;background:#081426;color:#f8fafc;}
 .historial-cabecera h2{margin:0;color:#fff;font-size:27px;}
 .historial-cabecera p{margin:5px 0 16px;color:#9fb0ca;font-size:13px;}
@@ -5032,6 +5041,10 @@ span.insignia-metodo.otro{color:#d5dcea;background:radial-gradient(130% 150% at 
           <span>Notas</span>
           <textarea id="notasGasto" rows="3" placeholder="Información adicional"></textarea>
         </label>
+        <div class="acciones-vinculos-gasto">
+          <button id="vincularTallerGasto" class="boton-iva-gasto" type="button">🔧 Taller<span id="estadoTallerGasto" class="estado-vinculo-gasto">Sin vincular</span></button>
+          <button id="vincularFacturaGasto" class="boton-iva-gasto" type="button">🧾 Factura<span id="estadoFacturaGasto" class="estado-vinculo-gasto">Sin factura</span></button>
+        </div>
         <button
 
           id="guardarGastoApp"
@@ -5047,6 +5060,8 @@ span.insignia-metodo.otro{color:#d5dcea;background:radial-gradient(130% 150% at 
         </button>
 
       </div>
+
+     <button id="facturaNuevaDesdeListado" class="boton-guardar-pago" type="button">🧾 FACTURA</button>
 
      <div
 
@@ -5068,6 +5083,11 @@ span.insignia-metodo.otro{color:#d5dcea;background:radial-gradient(130% 150% at 
 
 ></div>
 
+    </section>
+
+    <section id="integracionGasto" class="integracion-gasto" hidden aria-label="Completar información del gasto">
+      <div class="integracion-gasto-cabecera"><strong id="tituloIntegracionGasto">Completar gasto</strong><button id="cerrarIntegracionGasto" class="cerrar-panel-asistencia" type="button" aria-label="Volver al gasto">✕</button></div>
+      <iframe id="marcoIntegracionGasto" title="Información vinculada" allow="camera; clipboard-write; fullscreen"></iframe>
     </section>
 
     <section id="vistaHistorialApp" class="vista-historial-app" hidden>
@@ -5212,6 +5232,9 @@ span.insignia-metodo.otro{color:#d5dcea;background:radial-gradient(130% 150% at 
   let cargandoCatalogoProgramacionAsistencia = false;
 let listadoPerrosPagoActual = [];
 let gastoEditandoActual = null;
+let facturaGastoPendiente = "";
+let tallerVisitaGastoPendiente = "";
+let integracionGastoOrigen = "formulario";
 let pagoEditandoActual = null;
   let datosDashboardActuales = null;
   let historialNavegacionDashboard = [];
@@ -5244,6 +5267,7 @@ let pagoEditandoActual = null;
     prepararNavegacion();
     prepararHistorialApp();
     prepararEventosApp();
+    prepararIntegracionGasto();
 
       mostrarVistaDashboard("hoy");
       cargarDatosDashboard("hoy");
@@ -7967,6 +7991,27 @@ fecha.value =
       if (esPago) iniciarEdicionPago(registro);
       else iniciarEdicionGasto(registro);
     });
+    if (!esPago) {
+      const factura = document.createElement("button");
+      factura.type = "button";
+      factura.className = "boton-editar-gasto";
+      factura.textContent = registro.facturaId ? "Modificar factura" : "Añadir factura";
+      factura.addEventListener("click", function () {
+        cerrarOperacionRecienteDoggy();
+        iniciarEdicionGasto(registro);
+        abrirIntegracionGasto("factura", "formulario");
+      });
+      const taller = document.createElement("button");
+      taller.type = "button";
+      taller.className = "boton-editar-gasto";
+      taller.textContent = registro.tallerVisitaId ? "Modificar reparación" : "Añadir reparación";
+      taller.addEventListener("click", function () {
+        cerrarOperacionRecienteDoggy();
+        iniciarEdicionGasto(registro);
+        abrirIntegracionGasto("taller", "formulario");
+      });
+      acciones.append(factura, taller);
+    }
     const eliminar = document.createElement("button");
     eliminar.type = "button";
     eliminar.className = "boton-borrar-gasto";
@@ -8376,6 +8421,9 @@ fecha.value =
     limpiarGasolinaGasto();
     notas.value = "";
     gastoEditandoActual = null;
+    facturaGastoPendiente = "";
+    tallerVisitaGastoPendiente = "";
+    actualizarVinculosGastoUI();
 
 guardar.textContent =
   "Guardar gasto";
@@ -8539,6 +8587,9 @@ cargarGastosRecientes();
 
   function iniciarEdicionGasto(gasto) {
     gastoEditandoActual = gasto;
+    facturaGastoPendiente = gasto.facturaId || "";
+    tallerVisitaGastoPendiente = gasto.tallerVisitaId || "";
+    actualizarVinculosGastoUI();
 
     document.getElementById(
       "fechaGasto"
@@ -8740,7 +8791,11 @@ cargarGastosRecientes();
     const panel = document.getElementById("panelGasto");
     const categoria = document.getElementById("categoriaGasto");
     const iva = document.getElementById("ivaGasto");
-    if (categoria) categoria.addEventListener("change", actualizarConceptoGastoUI);
+    if (categoria) categoria.addEventListener("change", function () {
+      actualizarConceptoGastoUI();
+      const valor = normalizarTextoCliente(categoria.value || "");
+      if (valor.includes("mantenimiento vehiculos") && !tallerVisitaGastoPendiente) abrirIntegracionGasto("taller", "formulario");
+    });
     if (panel) {
       panel.addEventListener("click", e => {
         const b = e.target.closest ? e.target.closest(".chip-gasto") : null;
@@ -8761,6 +8816,57 @@ cargarGastosRecientes();
       });
       iva.addEventListener("click", () => { iva.checked = !iva.checked; });
     }
+  }
+
+  function actualizarVinculosGastoUI() {
+    const f = document.getElementById("estadoFacturaGasto");
+    const t = document.getElementById("estadoTallerGasto");
+    if (f) f.textContent = facturaGastoPendiente ? "Factura vinculada" : "Sin factura";
+    if (t) t.textContent = tallerVisitaGastoPendiente ? "Reparación vinculada" : "Sin vincular";
+  }
+
+  function cerrarIntegracionGasto() {
+    const capa = document.getElementById("integracionGasto");
+    const marco = document.getElementById("marcoIntegracionGasto");
+    if (capa) capa.hidden = true;
+    if (marco) marco.removeAttribute("src");
+  }
+
+  function abrirIntegracionGasto(tipo, origen) {
+    const capa = document.getElementById("integracionGasto");
+    const marco = document.getElementById("marcoIntegracionGasto");
+    const titulo = document.getElementById("tituloIntegracionGasto");
+    if (!capa || !marco) return;
+    integracionGastoOrigen = origen || "formulario";
+    if (titulo) titulo.textContent = tipo === "factura" ? "Factura del gasto" : "Reparación o mantenimiento";
+    marco.src = tipo === "factura" ? "facturas-app/?modo=gasto" : "taller-app.html?modo=gasto";
+    capa.hidden = false;
+  }
+
+  function prepararIntegracionGasto() {
+    const cerrar = document.getElementById("cerrarIntegracionGasto");
+    const factura = document.getElementById("vincularFacturaGasto");
+    const taller = document.getElementById("vincularTallerGasto");
+    const nueva = document.getElementById("facturaNuevaDesdeListado");
+    if (cerrar) cerrar.addEventListener("click", cerrarIntegracionGasto);
+    if (factura) factura.addEventListener("click", function () { abrirIntegracionGasto("factura", "formulario"); });
+    if (taller) taller.addEventListener("click", function () { abrirIntegracionGasto("taller", "formulario"); });
+    if (nueva) nueva.addEventListener("click", function () { abrirIntegracionGasto("factura", "listado"); });
+    window.addEventListener("message", function (e) {
+      if (e.origin !== window.location.origin || !e.data) return;
+      if (e.data.tipo === "doggy-factura-guardada") {
+        if (integracionGastoOrigen === "formulario") facturaGastoPendiente = String(e.data.facturaId || "");
+        cerrarIntegracionGasto();
+        actualizarVinculosGastoUI();
+        mostrarAviso(integracionGastoOrigen === "formulario" ? "Factura vinculada. Guarda el gasto para confirmar." : "Factura guardada correctamente.");
+      }
+      if (e.data.tipo === "doggy-taller-guardado") {
+        tallerVisitaGastoPendiente = String(e.data.visitaId || "");
+        cerrarIntegracionGasto();
+        actualizarVinculosGastoUI();
+        mostrarAviso("Reparación vinculada. Ya puedes guardar el gasto.");
+      }
+    });
   }
   function guardarGastoDesdeApp() {
     const fecha =
@@ -8900,6 +9006,10 @@ cargarGastosRecientes();
         importe.value = "";
         iva.checked = false;
         notas.value = "";
+        facturaGastoPendiente = "";
+        tallerVisitaGastoPendiente = "";
+        gastoEditandoActual = null;
+        actualizarVinculosGastoUI();
         limpiarGasolinaGasto();
         cargarCajasPersonales();
 
@@ -8957,6 +9067,8 @@ cargarGastosRecientes();
   iva: iva.checked,
   metodo: metodo.value,
   notas: notas.value.trim()
+  ,facturaId: facturaGastoPendiente
+  ,tallerVisitaId: tallerVisitaGastoPendiente
 }); 
   }
 
