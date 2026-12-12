@@ -5136,9 +5136,9 @@ span.insignia-metodo.otro{color:#d5dcea;background:radial-gradient(130% 150% at 
         </div>
 
         <div id="resumenGeneralHistorialApp" class="historial-resumen-general" aria-label="Resumen general de cobros">
-          <div class="historial-total cierre"><span>Cierre anterior</span><strong id="totalCierreAnteriorHistorialApp">—</strong><button id="verCierreAnteriorHistorialApp" class="historial-total-accion" type="button">Ver clientes</button></div>
-          <div class="historial-total actual"><span>Periodo actual</span><strong id="totalPeriodoActualHistorialApp">—</strong></div>
-          <div class="historial-total pendiente"><span>Total pendiente</span><strong id="totalGeneralHistorialApp">—</strong></div>
+          <div class="historial-total cierre"><span>Cierre anterior</span><strong id="totalCierreAnteriorHistorialApp">—</strong><button class="historial-total-accion" type="button" data-filtro-historial="cierre">Ver clientes</button></div>
+          <div class="historial-total actual"><span>Periodo actual</span><strong id="totalPeriodoActualHistorialApp">—</strong><button class="historial-total-accion" type="button" data-filtro-historial="actual">Ver clientes</button></div>
+          <div class="historial-total pendiente"><span>Total pendiente</span><strong id="totalGeneralHistorialApp">—</strong><button class="historial-total-accion" type="button" data-filtro-historial="pendiente">Ver clientes</button></div>
         </div>
 
         <div class="historial-controles">
@@ -5148,28 +5148,6 @@ span.insignia-metodo.otro{color:#d5dcea;background:radial-gradient(130% 150% at 
             <span>Buscar cliente o perro</span>
 
             <input id="buscarHistorialApp" type="search" placeholder="Escribe un nombre">
-
-          </label>
-
-          <label>
-
-            <span>Mostrar</span>
-
-            <select id="filtroHistorialApp">
-
-              <option value="todos">Todos</option>
-
-              <option value="cierre">Cierre anterior</option>
-
-              <option value="actual">Periodo actual</option>
-
-              <option value="pendiente">Con saldo pendiente</option>
-
-              <option value="favor">Con saldo a favor</option>
-
-              <option value="corriente">Al corriente</option>
-
-            </select>
 
           </label>
 
@@ -10469,6 +10447,7 @@ cargarGastosRecientes();
 
 
   let listadoHistorialActual = [];
+  let filtroResumenHistorialApp = "todos";
   let listadoHistorialSucio = false;
   let scrollTrasEditarHistorial = null;   // tras modificar/eliminar un apunte se vuelve a la posición en que estaba
   let solicitudHistorialActiva = 0;
@@ -10480,9 +10459,8 @@ cargarGastosRecientes();
 
   function prepararHistorialApp() {
     const buscador = document.getElementById("buscarHistorialApp");
-    const filtro = document.getElementById("filtroHistorialApp");
     const volver = document.getElementById("volverListaHistorialApp");
-    if (!buscador || !filtro) return;
+    if (!buscador) return;
 
     buscador.addEventListener("input", function () {
       pintarListadoHistorialApp();
@@ -10495,11 +10473,6 @@ cargarGastosRecientes();
 
     buscador.addEventListener("blur", function () {
       setTimeout(cerrarSelectorHistorialApp_, 180);
-    });
-
-    filtro.addEventListener("change", function () {
-      actualizarBotonCierreAnteriorHistorialApp_();
-      pintarListadoHistorialApp();
     });
 
     if (volver) {
@@ -10620,34 +10593,31 @@ cargarGastosRecientes();
     });
   }
 
-  const botonVerCierreAnteriorHistorialApp = document.getElementById("verCierreAnteriorHistorialApp");
-  if (botonVerCierreAnteriorHistorialApp) {
-    botonVerCierreAnteriorHistorialApp.addEventListener("click", function () {
-      const filtro = document.getElementById("filtroHistorialApp");
-      filtro.value = filtro.value === "cierre" ? "todos" : "cierre";
-      actualizarBotonCierreAnteriorHistorialApp_();
+  document.querySelectorAll("[data-filtro-historial]").forEach(function (boton) {
+    boton.addEventListener("click", function () {
+      const filtroPulsado = this.dataset.filtroHistorial;
+      filtroResumenHistorialApp = filtroResumenHistorialApp === filtroPulsado ? "todos" : filtroPulsado;
+      actualizarBotonesResumenHistorialApp_();
       pintarListadoHistorialApp();
+    });
+  });
+
+  function actualizarBotonesResumenHistorialApp_() {
+    document.querySelectorAll("[data-filtro-historial]").forEach(function (boton) {
+      const activo = boton.dataset.filtroHistorial === filtroResumenHistorialApp;
+      boton.classList.toggle("activo", activo);
+      boton.textContent = activo ? "Ver todos" : "Ver clientes";
     });
   }
 
-  function actualizarBotonCierreAnteriorHistorialApp_() {
-    const activo = document.getElementById("filtroHistorialApp")?.value === "cierre";
-    const boton = document.getElementById("verCierreAnteriorHistorialApp");
-    if (!boton) return;
-    boton.classList.toggle("activo", activo);
-    boton.textContent = activo ? "Ver todos" : "Ver clientes";
-  }
-
   function coincideFiltroHistorialApp_(item) {
-    const filtro = document.getElementById("filtroHistorialApp")?.value || "todos";
+    const filtro = filtroResumenHistorialApp;
     const cierre = Number(item.cierreAnterior) || 0;
     const actual = Number(item.periodoActual) || 0;
     const saldo = Number(item.saldoActual) || 0;
     if (filtro === "cierre") return cierre > 0.005;
     if (filtro === "actual") return actual > 0.005;
     if (filtro === "pendiente") return saldo < -0.005;
-    if (filtro === "favor") return saldo > 0.005;
-    if (filtro === "corriente") return Math.abs(saldo) <= 0.005;
     return true;
   }
 
@@ -10686,7 +10656,7 @@ cargarGastosRecientes();
     contenedor.innerHTML = "";
     if (!filtrados.length) {
       contenedor.innerHTML = '<div class="historial-vacio">' +
-        (document.getElementById("filtroHistorialApp")?.value === "cierre" ? 'No hay clientes con deuda del cierre anterior.' : 'No hay resultados para este filtro.') +
+        (filtroResumenHistorialApp === "cierre" ? 'No hay clientes con deuda del cierre anterior.' : 'No hay resultados para este filtro.') +
         '</div>';
       return;
     }
