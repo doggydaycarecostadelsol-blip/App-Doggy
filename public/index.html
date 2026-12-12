@@ -3149,6 +3149,8 @@ body.asistencia-abierta {
 .historial-total span{display:block;color:#718096;font-size:11px;font-weight:800;line-height:1.15;}
 .historial-total strong{display:block;margin-top:5px;font-size:clamp(16px,4.7vw,21px);white-space:nowrap;}
 .historial-total.cierre strong{color:#d84d59;}.historial-total.actual strong{color:#d28a1c;}.historial-total.pendiente strong{color:#071a33;}
+.historial-total-accion{margin-top:8px;padding:6px 9px;border:0;border-radius:999px;background:#fff0f1;color:#b72f3c;font-size:11px;font-weight:900;cursor:pointer;}
+.historial-total-accion.activo{background:#b72f3c;color:#fff;}
 .historial-controles label span{color:#5f7086;}.historial-controles input,.historial-controles select{border-color:#dbe4ef;background:#fff;color:#142338;box-shadow:0 3px 12px rgba(27,52,84,.04);}
 .historial-estado,.historial-vacio{color:#718096;}
 .historial-perro{border-color:#e0e7f0;background:#fff;color:#142338;box-shadow:0 5px 16px rgba(27,52,84,.06);}
@@ -5134,7 +5136,7 @@ span.insignia-metodo.otro{color:#d5dcea;background:radial-gradient(130% 150% at 
         </div>
 
         <div id="resumenGeneralHistorialApp" class="historial-resumen-general" aria-label="Resumen general de cobros">
-          <div class="historial-total cierre"><span>Cierre anterior</span><strong id="totalCierreAnteriorHistorialApp">—</strong></div>
+          <div class="historial-total cierre"><span>Cierre anterior</span><strong id="totalCierreAnteriorHistorialApp">—</strong><button id="verCierreAnteriorHistorialApp" class="historial-total-accion" type="button">Ver clientes</button></div>
           <div class="historial-total actual"><span>Periodo actual</span><strong id="totalPeriodoActualHistorialApp">—</strong></div>
           <div class="historial-total pendiente"><span>Total pendiente</span><strong id="totalGeneralHistorialApp">—</strong></div>
         </div>
@@ -5151,31 +5153,23 @@ span.insignia-metodo.otro{color:#d5dcea;background:radial-gradient(130% 150% at 
 
           <label>
 
-            <span>Periodo</span>
+            <span>Mostrar</span>
 
-            <select id="periodoHistorialApp">
+            <select id="filtroHistorialApp">
 
-              <option value="Completo">Historial completo</option>
+              <option value="todos">Todos</option>
 
-              <option value="Mes actual">Mes actual</option>
+              <option value="cierre">Cierre anterior</option>
 
-              <option value="2 meses">Mes actual y anterior</option>
+              <option value="actual">Periodo actual</option>
 
-              <option value="3 meses">Últimos 3 meses</option>
+              <option value="pendiente">Con saldo pendiente</option>
 
-              <option value="Año actual">Año actual</option>
+              <option value="favor">Con saldo a favor</option>
 
-              <option value="Deuda hasta fecha">Deuda hasta fecha</option>
+              <option value="corriente">Al corriente</option>
 
             </select>
-
-          </label>
-
-          <label id="campoFechaHistorialApp" hidden>
-
-            <span>Fecha límite</span>
-
-            <input id="fechaHistorialApp" type="date">
 
           </label>
 
@@ -10486,9 +10480,9 @@ cargarGastosRecientes();
 
   function prepararHistorialApp() {
     const buscador = document.getElementById("buscarHistorialApp");
-    const periodo = document.getElementById("periodoHistorialApp");
+    const filtro = document.getElementById("filtroHistorialApp");
     const volver = document.getElementById("volverListaHistorialApp");
-    if (!buscador || !periodo) return;
+    if (!buscador || !filtro) return;
 
     buscador.addEventListener("input", function () {
       pintarListadoHistorialApp();
@@ -10503,9 +10497,9 @@ cargarGastosRecientes();
       setTimeout(cerrarSelectorHistorialApp_, 180);
     });
 
-    periodo.addEventListener("change", function () {
-      document.getElementById("campoFechaHistorialApp").hidden =
-        this.value !== "Deuda hasta fecha";
+    filtro.addEventListener("change", function () {
+      actualizarBotonCierreAnteriorHistorialApp_();
+      pintarListadoHistorialApp();
     });
 
     if (volver) {
@@ -10626,6 +10620,37 @@ cargarGastosRecientes();
     });
   }
 
+  const botonVerCierreAnteriorHistorialApp = document.getElementById("verCierreAnteriorHistorialApp");
+  if (botonVerCierreAnteriorHistorialApp) {
+    botonVerCierreAnteriorHistorialApp.addEventListener("click", function () {
+      const filtro = document.getElementById("filtroHistorialApp");
+      filtro.value = filtro.value === "cierre" ? "todos" : "cierre";
+      actualizarBotonCierreAnteriorHistorialApp_();
+      pintarListadoHistorialApp();
+    });
+  }
+
+  function actualizarBotonCierreAnteriorHistorialApp_() {
+    const activo = document.getElementById("filtroHistorialApp")?.value === "cierre";
+    const boton = document.getElementById("verCierreAnteriorHistorialApp");
+    if (!boton) return;
+    boton.classList.toggle("activo", activo);
+    boton.textContent = activo ? "Ver todos" : "Ver clientes";
+  }
+
+  function coincideFiltroHistorialApp_(item) {
+    const filtro = document.getElementById("filtroHistorialApp")?.value || "todos";
+    const cierre = Number(item.cierreAnterior) || 0;
+    const actual = Number(item.periodoActual) || 0;
+    const saldo = Number(item.saldoActual) || 0;
+    if (filtro === "cierre") return cierre > 0.005;
+    if (filtro === "actual") return actual > 0.005;
+    if (filtro === "pendiente") return saldo < -0.005;
+    if (filtro === "favor") return saldo > 0.005;
+    if (filtro === "corriente") return Math.abs(saldo) <= 0.005;
+    return true;
+  }
+
   function cargarListadoHistorialApp() {
     const numero = ++solicitudHistorialActiva;
     const estado = document.getElementById("estadoHistorialApp");
@@ -10653,11 +10678,16 @@ cargarGastosRecientes();
     const contenedor = document.getElementById("listaHistorialApp");
     const texto = normalizarTextoCliente(document.getElementById("buscarHistorialApp").value);
     const filtrados = listadoHistorialActual.filter(item => {
-      return normalizarTextoCliente(item.perro + " " + item.cliente).includes(texto);
+      const coincideTexto = normalizarTextoCliente(item.perro + " " + item.cliente).includes(texto);
+      return coincideTexto && coincideFiltroHistorialApp_(item);
     });
+    const estado = document.getElementById("estadoHistorialApp");
+    if (estado) estado.textContent = filtrados.length + (filtrados.length === 1 ? " cliente" : " clientes");
     contenedor.innerHTML = "";
     if (!filtrados.length) {
-      contenedor.innerHTML = '<div class="historial-vacio">No hay resultados.</div>';
+      contenedor.innerHTML = '<div class="historial-vacio">' +
+        (document.getElementById("filtroHistorialApp")?.value === "cierre" ? 'No hay clientes con deuda del cierre anterior.' : 'No hay resultados para este filtro.') +
+        '</div>';
       return;
     }
     filtrados.forEach(item => {
@@ -10712,7 +10742,8 @@ cargarGastosRecientes();
       controlOrigenHistorial = document.activeElement;
       const texto = normalizarTextoCliente(document.getElementById("buscarHistorialApp").value);
       recorridoHistorial = listadoHistorialActual.filter(perro =>
-        normalizarTextoCliente(perro.perro + " " + perro.cliente).includes(texto)
+        normalizarTextoCliente(perro.perro + " " + perro.cliente).includes(texto) &&
+        coincideFiltroHistorialApp_(perro)
       );
     }
     indiceRecorridoHistorial = recorridoHistorial.findIndex(perro =>
@@ -10720,8 +10751,8 @@ cargarGastosRecientes();
     );
     cerrarSelectorHistorialApp_();
     const numero = ++solicitudFichaHistorialActiva;
-    const periodo = document.getElementById("periodoHistorialApp").value;
-    const fecha = document.getElementById("fechaHistorialApp").value;
+    const periodo = "Completo";
+    const fecha = "";
     const ficha = document.getElementById("fichaHistorialApp");
     const contenido = document.getElementById("contenidoFichaHistorialApp");
     document.getElementById("nombreClienteFichaHistorialApp").textContent = item.cliente;
