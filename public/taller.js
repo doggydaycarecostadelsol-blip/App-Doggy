@@ -14,6 +14,8 @@
   var sb = C && C.sb;
   var MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
   var CANTIDADES = ["1 unidad", "2 unidades", "4 unidades", "1 juego", "1 L", "5 L", "6 L"];
+  var PARAMETROS_GASTO = new URL(window.location.href).searchParams;
+  var INTEGRACION_GASTO = PARAMETROS_GASTO.get("modo") === "gasto";
 
   var E = {
     pantalla: "lista",        // lista | repuestos | ficha | repuestoForm
@@ -81,7 +83,15 @@
     return { piezas: r2(p), mano: r2(m), total: r2(t) };
   }
   function lineaVacia() { return { desc: "", pieza: "", mano: "", total: "", manual: false }; }
-  function formVacio() { return { fecha: hoyIso(), km: "", taller: "", trabajos: [lineaVacia()] }; }
+  function formVacio() {
+    var linea = lineaVacia();
+    if (INTEGRACION_GASTO) {
+      linea.desc = PARAMETROS_GASTO.get("concepto") || "";
+      var total = num(PARAMETROS_GASTO.get("total"));
+      if (total != null) { linea.total = fmtIn(total); linea.manual = true; }
+    }
+    return { fecha: PARAMETROS_GASTO.get("fecha") || hoyIso(), km: "", taller: "", trabajos: [linea] };
+  }
   function repVacio(vehId) {
     return { vehiculo_id: vehId || "", nombre: "", marca: "", referencia: "", especificacion: "",
       cantidad: "", precio: "", enlace: "", observaciones: "", foto: "" };
@@ -104,6 +114,18 @@
     try {
       await C.asegurarSesion();
       E.vehiculos = chk(await sb.from("vehiculos").select("*").order("orden")) || [];
+      var visitaId = PARAMETROS_GASTO.get("visita_id");
+      if (INTEGRACION_GASTO && visitaId) {
+        var anteriores = chk(await sb.from("taller_visitas").select("*").eq("id", visitaId).limit(1)) || [];
+        if (anteriores[0]) {
+          E.vehiculoId = anteriores[0].vehiculo_id;
+          E.pantalla = "ficha";
+          E.cargando = false;
+          await cargarVisitas();
+          editarVisita(visitaId);
+          return;
+        }
+      }
     } catch (e) { E.error = mensajeError(e); }
     E.cargando = false; pintar();
   }

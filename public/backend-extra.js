@@ -751,4 +751,18 @@
       return { ok: true };
     });
   };
+  B.vincularDatosGastoApp = function (d) {
+    var id = String(d && d.gastoId || "").trim();
+    if (!id) return Promise.reject(new Error("No se ha indicado el gasto."));
+    var cambios = {};
+    if (d && d.facturaId) cambios.factura_id = String(d.facturaId);
+    if (d && d.tallerVisitaId) cambios.taller_visita_id = String(d.tallerVisitaId);
+    if (!Object.keys(cambios).length) return Promise.resolve({ correcto: true });
+    return sesion().then(function () {
+      return sb.from("gastos").update(cambios).eq("id", id).select("id");
+    }).then(function (r) {
+      if (!(comprobar(r) || []).length) throw new Error("El gasto ya no existe.");
+      return { correcto: true };
+    });
+  };
 })();

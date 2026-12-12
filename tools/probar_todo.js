@@ -26,11 +26,11 @@ const T = {
   eventos: [], cumpleanos_perros: [], perro_precios: []
 };
 function fake() { return { auth: { onAuthStateChange: () => {}, getSession: async () => ({ data: { session: {} } }) }, from(t) {
-  let f = [], modo = 'select', pl = null, lim = null, ord = null, devolver = false;
+  let f = [], modo = 'select', pl = null, lim = null, ord = null, devolver = false, uno = false;
   const op = { eq: (a, b) => r => r[a] === b, is: (a, b) => r => b === null ? r[a] == null : r[a] === b, gte: (a, b) => r => r[a] >= b, lte: (a, b) => r => r[a] <= b, lt: (a, b) => r => r[a] < b,
     in: (a, b) => r => b.includes(r[a]), like: (a, b) => r => String(r[a]).startsWith(b.replace('%', '')),
     not: (a, o, b) => r => r[a] !== null && r[a] !== undefined };
-  const b = { select(){ devolver = true; return b; }, order(c){ ord = c; return b; }, range(){ return b; }, limit(x){ lim = x; return b; },
+  const b = { select(){ devolver = true; return b; }, single(){ uno = true; return b; }, order(c){ ord = c; return b; }, range(){ return b; }, limit(x){ lim = x; return b; },
     update(p){ modo = 'update'; pl = p; return b; }, insert(p){ modo = 'insert'; pl = p; return b; }, delete(){ modo = 'delete'; return b; } };
   for (const k of Object.keys(op)) b[k] = (...a) => { f.push(op[k](...a)); return b; };
   b.then = (res, rej) => { const m = T[t].filter(r => f.every(x => x(r))); let out;
@@ -38,6 +38,7 @@ function fake() { return { auth: { onAuthStateChange: () => {}, getSession: asyn
     else if (modo === 'update') { m.forEach(r => Object.assign(r, pl)); out = { data: devolver ? m.map(r => ({ ...r })) : null, error: null }; }
     else if (modo === 'delete') { T[t] = T[t].filter(r => !m.includes(r)); out = { data: devolver ? m.map(r => ({ ...r })) : null, error: null }; }
     else { const nuevo = { id: uid(), ...(t === 'cajas_personas_movimientos' ? { num: T[t].length + 1, fecha_hora: new Date().toISOString() } : {}), ...pl }; T[t].push(nuevo); out = { data: devolver ? [{ ...nuevo }] : null, error: null }; }
+    if (uno && out && Array.isArray(out.data)) out.data = out.data[0] || null;
     return Promise.resolve(out).then(res, rej); };
   return b; } }; }
 const win = { DOGGY_CONFIG: {}, supabase: { createClient: fake } };

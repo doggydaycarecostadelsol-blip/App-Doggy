@@ -1,6 +1,6 @@
 (function(){'use strict';
 const cfg=window.FACTURAS_CONFIG,db=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY),$=id=>document.getElementById(id);let rows=[],providers=new Map(),editingRow=null,returnView='home',invoicePeriod=currentQuarter(),providerPeriod=currentQuarter();
-const integracionDoggy=new URL(location.href).searchParams.get('modo')==='gasto';
+const parametrosDoggy=new URL(location.href).searchParams,integracionDoggy=parametrosDoggy.get('modo')==='gasto';
 const money=n=>new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(Number(n)||0),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),key=v=>String(v||'').trim().toLocaleLowerCase('es-ES').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ');function currentQuarter(){return String(Math.ceil((new Date().getMonth()+1)/3));}function qLabel(q){return q==='A'?'Anual':q+'º TRIMESTRE';}function dateEs(v){if(!v)return'';const[y,m,d]=v.split('-');return`${d}/${m}/${y}`;}$('legacy-link').href=cfg.APP_ANTERIOR_URL;
 function show(id){document.querySelectorAll('.screen').forEach(x=>x.classList.add('hidden'));$(id).classList.remove('hidden');$('app-viewport').scrollTop=0;}const openGestoria=window.montarGestoriaFacturas({db,show,money,refresh:load});
 function go(view){if(view==='gestoria')openGestoria();else if(view==='form')openForm(null,'home');else if(view==='invoices'){show('invoices-screen');renderPeriods('invoice');renderInvoices();}else if(view==='search'){show('search-screen');$('invoice-search').value='';renderSearch();setTimeout(()=>$('invoice-search').focus(),80);}else if(view==='providers'){show('providers-screen');renderPeriods('provider');renderProviders();}else show('home');}
@@ -66,6 +66,17 @@ async function abrirPdfCompartido(){
  finally{comprobandoCompartido=false;}
 }
 function openForm(row,back){pdfCompartido=null;editingRow=row||null;returnView=back||'invoices';$('form-title').textContent=row?'Editar Factura':'Nueva Factura';['id','fecha','proveedor','cif','numero_factura','forma_pago','categoria'].forEach(k=>$(k).value=row?.[k]??'');setVat(row);$('documento').value='';$('documento-actual').textContent=(row?.pdf_path||row?.pdf_url)?'Documento guardado. Selecciona otro para sustituirlo.':'';if(!row){$('fecha').value=new Date().toISOString().slice(0,10);$('forma_pago').value='Otro';}show('form-screen');}
+function prepararFacturaDesdeGasto(){
+ const id=parametrosDoggy.get('factura_id'),existente=id&&rows.find(r=>String(r.id)===String(id));
+ openForm(existente||null,'home');
+ if(existente)return;
+ const fecha=parametrosDoggy.get('fecha'),categoria=parametrosDoggy.get('categoria'),metodo=parametrosDoggy.get('metodo'),total=Number(parametrosDoggy.get('total'));
+ if(fecha)$('fecha').value=fecha;
+ if(categoria)$('categoria').value=categoria;
+ if(metodo)$('forma_pago').value=key(metodo).includes('banco')?'Transferencia':'Efectivo';
+ if(isFinite(total)&&total>0)setVat({desglose_iva:[{base:total,porcentaje:0,iva:0}]});
+ $('documento-actual').textContent='Datos del gasto preparados. Adjunta la foto o el PDF para completar la factura.';
+}
 async function asPdf(file){if(file.type==='application/pdf')return file;const b=await createImageBitmap(file,{imageOrientation:'from-image'}),s=Math.min(1,1800/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*s);c.height=Math.round(b.height*s);c.getContext('2d').drawImage(b,0,0,c.width,c.height);b.close();const jpg=await new Promise(r=>c.toBlob(r,'image/jpeg',.86)),pdf=await PDFLib.PDFDocument.create(),img=await pdf.embedJpg(await jpg.arrayBuffer()),portrait=img.height>=img.width,page=pdf.addPage(portrait?[595.28,841.89]:[841.89,595.28]),size=img.scaleToFit(page.getWidth()-40,page.getHeight()-40);page.drawImage(img,{x:(page.getWidth()-size.width)/2,y:(page.getHeight()-size.height)/2,width:size.width,height:size.height});return new File([await pdf.save()],'factura.pdf',{type:'application/pdf'});}
 function claveFactura(valor){
  return String(valor??'').replace(/\s/g,'').toUpperCase();
@@ -134,5 +145,5 @@ $('documento').addEventListener('change',()=>{
   $('documento-actual').textContent='';
  }
 });
-$('login-form').onsubmit=async e=>{e.preventDefault();$('login-error').textContent='';const{error}=await db.auth.signInWithPassword({email:$('login-email').value.trim(),password:$('login-password').value});if(error)$('login-error').textContent='Correo o contraseña incorrectos.';};$('logout').onclick=()=>db.auth.signOut();async function iniciarConSesion(){await load();if(integracionDoggy)openForm(null,'home');else void abrirPdfCompartido();}db.auth.onAuthStateChange((_e,s)=>{if(s){$('login-screen').classList.add('hidden');void iniciarConSesion();}else{$('login-screen').classList.remove('hidden');}});db.auth.getSession().then(({data})=>{if(data.session){$('login-screen').classList.add('hidden');void iniciarConSesion();}});
+$('login-form').onsubmit=async e=>{e.preventDefault();$('login-error').textContent='';const{error}=await db.auth.signInWithPassword({email:$('login-email').value.trim(),password:$('login-password').value});if(error)$('login-error').textContent='Correo o contraseña incorrectos.';};$('logout').onclick=()=>db.auth.signOut();async function iniciarConSesion(){await load();if(integracionDoggy)prepararFacturaDesdeGasto();else void abrirPdfCompartido();}db.auth.onAuthStateChange((_e,s)=>{if(s){$('login-screen').classList.add('hidden');void iniciarConSesion();}else{$('login-screen').classList.remove('hidden');}});db.auth.getSession().then(({data})=>{if(data.session){$('login-screen').classList.add('hidden');void iniciarConSesion();}});
 })();
