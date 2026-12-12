@@ -145,6 +145,17 @@
       var acum = 0;
       c.movs.forEach(function (m) { acum = redondear(acum + m.generado - m.cobrado); m.saldo = acum; }); // saldo = deuda acumulada
       c.deuda = acum;
+
+      // Reparte todo lo cobrado contra los servicios más antiguos. Esto permite separar
+      // con precisión qué deuda pertenece a cierres anteriores y cuál al periodo actual.
+      var credito = redondear(c.movs.reduce(function (s, m) { return s + m.cobrado; }, 0));
+      c.cargosPendientes = c.movs.filter(function (m) { return m.generado > 0; }).map(function (m) {
+        var aplicado = Math.min(credito, m.generado);
+        credito = redondear(credito - aplicado);
+        return { fecha: m.fecha, concepto: m.concepto, perro: m.perro,
+          original: m.generado, pendiente: redondear(m.generado - aplicado) };
+      });
+      c.creditoFinal = redondear(Math.max(0, credito));
     });
     return { cuentas: cuentas, periodos: periodos };
   }
@@ -194,19 +205,32 @@
 
   B.obtenerListadoHistorialConSaldosApp = function () {
     return cargar(true).then(function (datos) {
-      var clientes = [], pendiente = 0;
+      var clientes = [], pendiente = 0, cierreAnteriorTotal = 0, periodoActualTotal = 0;
+      var actual = periodoActual(datos.periodos, hoyIso());
+      var inicioActual = actual ? actual.inicio : hoyIso().slice(0, 7) + "-01";
       Object.keys(datos.cuentas).forEach(function (k) {
         var c = datos.cuentas[k];
         if (c.oculto) return;                       // «Hotel …»: ni en la lista ni en el pendiente
         if (c.deuda > 0) pendiente += c.deuda;
+        var anterior = 0, actualCliente = 0;
+        (c.cargosPendientes || []).forEach(function (x) {
+          if (x.fecha < inicioActual) anterior += x.pendiente;
+          else actualCliente += x.pendiente;
+        });
+        anterior = redondear(anterior); actualCliente = redondear(actualCliente);
+        cierreAnteriorTotal += anterior; periodoActualTotal += actualCliente;
         var perros = nombresPerros(c);
         var igual = perros.length === 1 && norm(perros[0]) === norm(c.visible);
         var texto = perros.length && !igual ? c.visible + " (" + perros.join("-") + ")" : c.visible;
         // «perro» lleva el texto que se ve en pantalla; «cliente» es la clave interna de la cuenta
-        clientes.push({ perro: texto, cliente: c.cliente, saldoActual: redondear(-c.deuda) });
+        clientes.push({ perro: texto, cliente: c.cliente, saldoActual: redondear(-c.deuda),
+          cierreAnterior: anterior, periodoActual: actualCliente, saldoFavor: c.creditoFinal || 0 });
       });
       clientes.sort(function (a, b) { return a.perro.localeCompare(b.perro, "es", { sensitivity: "base" }); });
-      return { perros: clientes, pendienteCobroTotal: redondear(pendiente) };
+      return { perros: clientes, pendienteCobroTotal: redondear(pendiente),
+        cierreAnteriorTotal: redondear(cierreAnteriorTotal),
+        periodoActualTotal: redondear(periodoActualTotal),
+        totalPendiente: redondear(cierreAnteriorTotal + periodoActualTotal) };
     });
   };
 
@@ -242,20 +266,42 @@
       generado = redondear(generado); cobrado = redondear(cobrado);
       var pendiente = hasta.length ? hasta[hasta.length - 1].saldo : 0;
 
-      // Lista plana, del apunte más nuevo al más antiguo. La pantalla los muestra de 100 en 100.
-      var movimientos = enPeriodo.slice().reverse().map(filaMov);
+      // Lista plana: fecha más reciente primero. En el mismo día se muestra primero
+      // el servicio y justo debajo el cobro, independientemente de la hora de registro.
+      var movimientos = enPeriodo.slice().sort(function (a, b) {
+        if (a.fecha !== b.fecha) return a.fecha < b.fecha ? 1 : -1;
+        return a.orden - b.orden;
+      }).map(filaMov);
       if (saldoAnterior !== 0) {
         movimientos.push({ concepto: "Saldo anterior", fechaTexto: "Antes de " + C.textoFecha(deIso(inicio)),
           generado: saldoAnterior > 0 ? saldoAnterior : 0, cobrado: saldoAnterior < 0 ? -saldoAnterior : 0,
           saldo: saldoAnterior });
       }
 
+      var actual = periodoActual(periodos, hoy);
+      var inicioActual = actual ? actual.inicio : hoy.slice(0, 7) + "-01";
+      var cierreAnterior = 0, periodoEnCurso = 0;
+      (c.cargosPendientes || []).forEach(function (x) {
+        if (x.fecha < inicioActual) cierreAnterior += x.pendiente;
+        else periodoEnCurso += x.pendiente;
+      });
+      var porMes = {};
+      (c.cargosPendientes || []).forEach(function (x) {
+        if (x.pendiente <= 0) return;
+        var mes = mesDe(x.fecha, periodos);
+        var f = porMes[mes.clave] || (porMes[mes.clave] = { nombre: mes.nombre, inicio: mes.inicio, pendiente: 0 });
+        f.pendiente = redondear(f.pendiente + x.pendiente);
+      });
+      var detalleMeses = Object.keys(porMes).map(function (k) { return porMes[k]; })
+        .sort(function (a, b) { return a.inicio < b.inicio ? 1 : -1; });
+
       return {
         cliente: cliente, periodo: texto,
         generado: generado, cobrado: cobrado,
         pendiente: pendiente > 0 ? redondear(pendiente) : 0,
         saldoFavor: pendiente < 0 ? redondear(-pendiente) : 0,
-        movimientos: movimientos, detalleMeses: {}
+        cierreAnterior: redondear(cierreAnterior), periodoActual: redondear(periodoEnCurso),
+        movimientos: movimientos, detalleMeses: detalleMeses
       };
     });
   };

@@ -3139,6 +3139,36 @@ body.asistencia-abierta {
 /* Historial: botón para volver al inicio */
 .boton-volver-inicio{align-self:flex-start;min-height:44px;padding:8px 16px;border:1px solid rgba(96,165,250,.5);border-radius:12px;background:#10234a;color:#bfdbfe;font-size:14px;font-weight:800;cursor:pointer;}
 .vista-historial-app .historial-cabecera{display:flex;flex-wrap:wrap;align-items:center;gap:12px;}
+/* Historial claro: resumen general, cuentas por cliente y movimientos. */
+.vista-historial-app{padding:18px 14px 105px;background:#f3f6fa;color:#142338;}
+.historial-cabecera h2,.historial-ficha-identidad h2{color:#142338;}
+.historial-cabecera p,.historial-ficha-identidad p,.historial-periodo-ficha,.historial-cuenta-apuntes{color:#718096;}
+.boton-volver-inicio,.historial-volver{border:1px solid #d6e1ee;background:#fff;color:#174e85;box-shadow:0 3px 12px rgba(27,52,84,.06);}
+.historial-resumen-general{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:15px 0 17px;}
+.historial-total{padding:14px 8px;border:1px solid #e0e7f0;border-radius:15px;background:#fff;text-align:center;box-shadow:0 8px 24px rgba(27,52,84,.08);}
+.historial-total span{display:block;color:#718096;font-size:11px;font-weight:800;line-height:1.15;}
+.historial-total strong{display:block;margin-top:5px;font-size:clamp(16px,4.7vw,21px);white-space:nowrap;}
+.historial-total.cierre strong{color:#d84d59;}.historial-total.actual strong{color:#d28a1c;}.historial-total.pendiente strong{color:#071a33;}
+.historial-controles label span{color:#5f7086;}.historial-controles input,.historial-controles select{border-color:#dbe4ef;background:#fff;color:#142338;box-shadow:0 3px 12px rgba(27,52,84,.04);}
+.historial-estado,.historial-vacio{color:#718096;}
+.historial-perro{border-color:#e0e7f0;background:#fff;color:#142338;box-shadow:0 5px 16px rgba(27,52,84,.06);}
+.historial-perro-identidad span{color:#718096;}.historial-perro:active{background:#edf4fc;}
+.historial-perro{display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center;}
+.historial-perro-desglose{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;}
+.historial-perro-desglose div{padding:9px 10px;border-radius:10px;background:#f5f8fc;}.historial-perro-desglose span{display:block;color:#718096;font-size:11px;}.historial-perro-desglose b{display:block;margin-top:3px;font-size:14px;}
+.historial-resumen{grid-template-columns:repeat(3,minmax(0,1fr));}.historial-resumen div{border:1px solid #e0e7f0;background:#fff;box-shadow:0 4px 14px rgba(27,52,84,.05);}.historial-resumen span{color:#718096;}
+.historial-pestanas{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:13px 0;}
+.historial-pestana{min-height:44px;border:1px solid #dbe4ef;border-radius:12px;background:#fff;color:#607087;font-weight:800;cursor:pointer;}
+.historial-pestana.activa{border-color:#071a33;background:#071a33;color:#fff;}
+.historial-cuenta-resumen-claro{margin:8px 0 12px;padding:17px;border-radius:18px;background:linear-gradient(145deg,#0b284a,#1b649d);color:#fff;box-shadow:0 10px 24px rgba(20,66,108,.2);}
+.historial-cuenta-resumen-claro>span{display:block;color:#c9dcef;font-size:12px;font-weight:800;}.historial-cuenta-resumen-claro>strong{display:block;margin:4px 0 13px;font-size:29px;}.historial-cuenta-resumen-claro>div{display:grid;grid-template-columns:1fr 1fr;gap:8px;}.historial-cuenta-resumen-claro section{padding:10px;border-radius:11px;background:rgba(255,255,255,.13);}.historial-cuenta-resumen-claro small,.historial-cuenta-resumen-claro b{display:block;}.historial-cuenta-resumen-claro small{color:#d8e6f3;font-size:11px;}.historial-cuenta-resumen-claro b{margin-top:3px;}
+.historial-saldo-favor-claro{margin:-3px 0 12px;padding:11px 13px;border:1px solid #a9dbc9;border-radius:12px;background:#eaf8f3;color:#147257;font-weight:800;}
+.historial-meses{gap:9px}.historial-mes{border:1px solid #e0e7f0;background:#fff;box-shadow:0 4px 14px rgba(27,52,84,.05);}.historial-mes span{color:#718096;}.historial-mes b.deuda{color:#d84d59;}
+.historial-movimiento{border:1px solid #e0e7f0;background:#fff;box-shadow:0 4px 14px rgba(27,52,84,.05);}.historial-movimiento small{color:#718096;}.historial-movimiento .cargo{color:#d84d59;}.historial-movimiento .pago{color:#148866;}.saldo-operacion{color:#718096;}
+.historial-movimiento.apunte-editable:hover,.historial-movimiento.apunte-editable:active{border-color:#7ba7d4;background:#f1f7fd;}
+.historial-compartir{width:100%;margin:12px 0 4px;min-height:46px;border:0;border-radius:12px;background:#2768ad;color:#fff;font-size:15px;font-weight:800;cursor:pointer;}
+.dialogo-apunte-historial{border-color:#dbe4ef;background:#fff;color:#142338;box-shadow:0 24px 60px rgba(20,35,56,.3);}.dialogo-apunte-historial .apunte-sub{color:#718096;}.dialogo-apunte-historial label span{color:#5f7086;}.dialogo-apunte-historial input,.dialogo-apunte-historial select{border-color:#dbe4ef;background:#f8fafc;color:#142338;}.dialogo-apunte-historial .apunte-cerrar{background:#e8eef6;color:#274767;}.dialogo-apunte-historial .apunte-eliminar{background:#feecef;color:#b43e49;}
+@media(max-width:390px){.historial-resumen-general{gap:6px}.historial-total{padding:12px 5px}.historial-total span{font-size:10px}}
 </style>
 <style id="estilos-gasolina-gasto">
 .chips-gasto{display:flex;flex-wrap:wrap;gap:8px;}
@@ -5101,6 +5131,12 @@ span.insignia-metodo.otro{color:#d5dcea;background:radial-gradient(130% 150% at 
 
           </div>
 
+        </div>
+
+        <div id="resumenGeneralHistorialApp" class="historial-resumen-general" aria-label="Resumen general de cobros">
+          <div class="historial-total cierre"><span>Cierre anterior</span><strong id="totalCierreAnteriorHistorialApp">—</strong></div>
+          <div class="historial-total actual"><span>Periodo actual</span><strong id="totalPeriodoActualHistorialApp">—</strong></div>
+          <div class="historial-total pendiente"><span>Total pendiente</span><strong id="totalGeneralHistorialApp">—</strong></div>
         </div>
 
         <div class="historial-controles">
@@ -10577,50 +10613,17 @@ cargarGastosRecientes();
   }
 
   function mostrarPendienteCobroHistorial_(importe) {
-    const vista = document.getElementById("panelListadoHistorialApp");
-    if (!vista) return;
-    let valor = document.getElementById("totalPendienteCobroHistorialApp");
-    if (!valor) {
-      const fila = document.createElement("div");
-      fila.style.cssText = "display:flex;justify-content:flex-end;margin-left:auto;flex-shrink:0";
-      const cuadro = document.createElement("div");
-      cuadro.style.cssText = "border:1px solid rgba(255,133,133,.45);background:rgba(255,133,133,.06);border-radius:9px;padding:6px 10px;text-align:right";
-      const etiqueta = document.createElement("div");
-      etiqueta.textContent = "Pendiente de cobro";
-      etiqueta.style.cssText = "font-size:11px;margin-bottom:2px";
-      valor = document.createElement("strong");
-      valor.id = "totalPendienteCobroHistorialApp";
-      valor.style.cssText = "display:block;color:#ff8585;font-size:18px;white-space:nowrap";
-      cuadro.append(etiqueta, valor);
-      fila.appendChild(cuadro);
-      const titulo = Array.from(vista.querySelectorAll("h1, h2, h3")).find(elemento =>
-        elemento.textContent.trim().toLowerCase() === "historial"
-      );
-      if (titulo) {
-        const cabecera = titulo.parentElement;
-        cabecera.style.display = "block";
-        titulo.style.marginTop = "0";
-        titulo.style.marginBottom = "8px";
-        const descripcion = Array.from(cabecera.children).find(elemento =>
-          elemento !== titulo && elemento.tagName === "P"
-        );
-        const segundaLinea = document.createElement("div");
-        segundaLinea.style.cssText = "display:flex;align-items:center;gap:12px;width:100%";
-        if (descripcion) {
-          descripcion.style.margin = "0";
-          descripcion.style.flex = "1";
-          descripcion.style.minWidth = "0";
-          segundaLinea.appendChild(descripcion);
-        }
-        segundaLinea.appendChild(fila);
-        cabecera.appendChild(segundaLinea);
-      } else {
-        vista.insertBefore(fila, vista.firstChild);
-      }
-    }
-    valor.textContent = typeof importe === "number" && Number.isFinite(importe)
-      ? importe.toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €"
-      : "—";
+    const datos = importe && typeof importe === "object" ? importe : null;
+    const valores = [
+      ["totalCierreAnteriorHistorialApp", datos && datos.cierreAnteriorTotal],
+      ["totalPeriodoActualHistorialApp", datos && datos.periodoActualTotal],
+      ["totalGeneralHistorialApp", datos && (datos.totalPendiente ?? datos.pendienteCobroTotal)]
+    ];
+    valores.forEach(([id, numero]) => {
+      const nodo = document.getElementById(id);
+      if (nodo) nodo.textContent = typeof numero === "number" && Number.isFinite(numero)
+        ? numero.toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €" : "—";
+    });
   }
 
   function cargarListadoHistorialApp() {
@@ -10635,7 +10638,7 @@ cargarGastosRecientes();
       .withSuccessHandler(function (datos) {
         if (numero !== solicitudHistorialActiva) return;
         listadoHistorialActual = datos && datos.perros ? datos.perros : [];
-        mostrarPendienteCobroHistorial_(datos && datos.pendienteCobroTotal);
+        mostrarPendienteCobroHistorial_(datos || null);
         estado.textContent = listadoHistorialActual.length + " clientes";
         pintarListadoHistorialApp();
       })
@@ -10686,6 +10689,16 @@ cargarGastosRecientes();
       boton.style.gap = "12px";
       boton.appendChild(identidad);
       boton.appendChild(importe);
+      const desglose = document.createElement("div");
+      desglose.className = "historial-perro-desglose";
+      const cierre = document.createElement("div");
+      cierre.innerHTML = "<span>Cierres anteriores</span><b></b>";
+      cierre.querySelector("b").textContent = formatearDinero(Number(item.cierreAnterior) || 0);
+      const actual = document.createElement("div");
+      actual.innerHTML = "<span>Periodo actual</span><b></b>";
+      actual.querySelector("b").textContent = formatearDinero(Number(item.periodoActual) || 0);
+      desglose.append(cierre, actual);
+      boton.appendChild(desglose);
       boton.addEventListener("click", function () { cargarFichaHistorialApp(item); });
       contenedor.appendChild(boton);
     });
@@ -10732,7 +10745,7 @@ cargarGastosRecientes();
       .obtenerDetalleHistorialApp(item.cliente, periodo, fecha);
   }
 
-  function pintarFichaHistorialApp(datos, item) {
+  function pintarFichaHistorialAppLegacy(datos, item) {
     const contenido = document.getElementById("contenidoFichaHistorialApp");
     contenido.innerHTML = "";
     if (datos.periodo) {
@@ -10814,6 +10827,96 @@ cargarGastosRecientes();
     requestAnimationFrame(function () {
       window.scrollTo({ top: destino === null ? 0 : destino, behavior: "instant" });
     });
+  }
+
+  function pintarFichaHistorialApp(datos, item) {
+    const contenido = document.getElementById("contenidoFichaHistorialApp");
+    contenido.innerHTML = "";
+
+    const navegacion = document.createElement("div");
+    navegacion.style.cssText = "display:flex;align-items:center;gap:8px;margin:6px 0 12px";
+    const anterior = document.createElement("button");
+    const siguiente = document.createElement("button");
+    [anterior, siguiente].forEach(b => { b.type = "button"; b.className = "historial-volver"; b.style.flex = "1"; });
+    anterior.textContent = "← Anterior"; siguiente.textContent = "Siguiente →";
+    anterior.disabled = indiceRecorridoHistorial <= 0;
+    siguiente.disabled = indiceRecorridoHistorial < 0 || indiceRecorridoHistorial >= recorridoHistorial.length - 1;
+    anterior.addEventListener("click", () => { if (!anterior.disabled) cargarFichaHistorialApp(recorridoHistorial[indiceRecorridoHistorial - 1]); });
+    siguiente.addEventListener("click", () => { if (!siguiente.disabled) cargarFichaHistorialApp(recorridoHistorial[indiceRecorridoHistorial + 1]); });
+    const contador = document.createElement("span"); contador.textContent = indiceRecorridoHistorial >= 0 ? (indiceRecorridoHistorial + 1) + " / " + recorridoHistorial.length : "";
+    navegacion.append(anterior, contador, siguiente); contenido.appendChild(navegacion);
+
+    const total = Math.max(0, Number(datos.cierreAnterior || 0) + Number(datos.periodoActual || 0));
+    const resumen = document.createElement("div"); resumen.className = "historial-cuenta-resumen-claro";
+    resumen.innerHTML = "<span>TOTAL PENDIENTE</span><strong></strong><div><section><small>Cierres anteriores</small><b></b></section><section><small>Periodo actual</small><b></b></section></div>";
+    resumen.querySelector(":scope>strong").textContent = formatearDinero(total);
+    const bloques = resumen.querySelectorAll("section b");
+    bloques[0].textContent = formatearDinero(datos.cierreAnterior || 0);
+    bloques[1].textContent = formatearDinero(datos.periodoActual || 0);
+    contenido.appendChild(resumen);
+    if (Number(datos.saldoFavor || 0) > 0) {
+      const favor = document.createElement("div"); favor.className = "historial-saldo-favor-claro";
+      favor.textContent = "Saldo a favor: " + formatearDinero(datos.saldoFavor); contenido.appendChild(favor);
+    }
+
+    const pestanas = document.createElement("div"); pestanas.className = "historial-pestanas";
+    [["resumen","Resumen"],["movimientos","Movimientos"],["pagos","Pagos"]].forEach(([clave, texto]) => {
+      const b = document.createElement("button"); b.type = "button"; b.className = "historial-pestana"; b.dataset.pestana = clave; b.textContent = texto; pestanas.appendChild(b);
+    });
+    contenido.appendChild(pestanas);
+    const cuerpo = document.createElement("div"); contenido.appendChild(cuerpo);
+
+    function filaMovimiento(m) {
+      const fila = crearFilaMovimientoHistorialApp(m);
+      if (m.id && m.tabla) { fila.classList.add("apunte-editable"); fila.addEventListener("click", () => abrirApunteHistorialApp(m, item)); }
+      return fila;
+    }
+    function pintarMovimientos(soloPagos) {
+      cuerpo.innerHTML = "";
+      const lista = document.createElement("div"); lista.className = "historial-movimientos";
+      const todos = (datos.movimientos || []).filter(m => !soloPagos || m.tabla === "pagos");
+      const trozo = 100; let mostrados = 0;
+      const mas = document.createElement("button"); mas.type = "button"; mas.className = "historial-volver historial-mas";
+      function añadir() {
+        const fin = Math.min(mostrados + trozo, todos.length);
+        for (; mostrados < fin; mostrados++) lista.insertBefore(filaMovimiento(todos[mostrados]), mas);
+        const quedan = todos.length - mostrados; mas.hidden = !quedan; mas.textContent = "Ver " + Math.min(trozo, quedan) + " más";
+      }
+      mas.addEventListener("click", añadir); lista.appendChild(mas); añadir();
+      if (!todos.length) lista.insertBefore(Object.assign(document.createElement("div"), { className:"historial-vacio", textContent: soloPagos ? "No hay pagos registrados." : "Sin movimientos." }), mas);
+      cuerpo.appendChild(lista);
+    }
+    function pintarResumen() {
+      cuerpo.innerHTML = "";
+      const meses = document.createElement("div"); meses.className = "historial-meses";
+      const detalle = datos.detalleMeses || [];
+      detalle.forEach(m => {
+        const fila = document.createElement("div"); fila.className = "historial-mes";
+        fila.innerHTML = "<strong></strong><b class=\"deuda\"></b><span>Pendiente de este periodo</span>";
+        fila.querySelector("strong").textContent = m.nombre; fila.querySelector("b").textContent = formatearDinero(m.pendiente); meses.appendChild(fila);
+      });
+      if (!detalle.length) meses.innerHTML = '<div class="historial-vacio">No hay periodos pendientes.</div>';
+      cuerpo.appendChild(meses);
+    }
+    function activar(clave) {
+      pestanas.querySelectorAll("button").forEach(b => b.classList.toggle("activa", b.dataset.pestana === clave));
+      if (clave === "resumen") pintarResumen(); else pintarMovimientos(clave === "pagos");
+    }
+    pestanas.querySelectorAll("button").forEach(b => b.addEventListener("click", () => activar(b.dataset.pestana)));
+    activar("resumen");
+
+    const compartir = document.createElement("button"); compartir.type = "button"; compartir.className = "historial-compartir"; compartir.textContent = "Compartir historial con el cliente";
+    compartir.addEventListener("click", async function () {
+      const lineas = [item.perro || item.cliente, "Historial de servicios y pagos", ""];
+      (datos.movimientos || []).forEach(m => lineas.push((m.fechaTexto || m.fecha || "") + " · " + (m.concepto || "Movimiento") + " · " + (m.cobrado ? "Pago " + formatearDinero(m.cobrado) : "Servicio " + formatearDinero(m.generado))));
+      lineas.push("", datos.saldoFavor > 0 ? "Saldo a favor: " + formatearDinero(datos.saldoFavor) : "Pendiente: " + formatearDinero(total));
+      const texto = lineas.join("\n");
+      try { if (navigator.share) await navigator.share({ title:"Historial Doggy", text:texto }); else { await navigator.clipboard.writeText(texto); mostrarAviso("Historial copiado"); } } catch (e) { if (e && e.name !== "AbortError") mostrarAviso("No se pudo compartir"); }
+    });
+    contenido.appendChild(compartir);
+
+    const destino = scrollTrasEditarHistorial; scrollTrasEditarHistorial = null;
+    requestAnimationFrame(() => window.scrollTo({ top: destino === null ? 0 : destino, behavior:"instant" }));
   }
 
   /* Ventana para modificar o eliminar un apunte (cargo o pago) del historial. */
