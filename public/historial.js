@@ -15,6 +15,14 @@
   var C = window.DoggyCore, B = window.DoggyBackend;
   var sb = C.sb, norm = C.norm, sinSufijo = C.sinSufijo, comprobar = C.comprobar, deIso = C.deIso;
   var esNombreHotelOculto = C.esNombreHotelOculto || function (n) { return norm(n).indexOf("hotel") === 0; };
+  function esCuentaRetiradaDelHistorial(c) {
+    var nombres = [c.cliente, c.visible];
+    Object.keys(c.perros || {}).forEach(function (id) { nombres.push(c.perros[id].nombre); });
+    var texto = nombres.map(function (n) { return norm(n); }).join(" | ");
+    return texto.indexOf("2 setters") >= 0 || texto.indexOf("2 setter") >= 0 ||
+      texto.indexOf("2 seters") >= 0 || texto.indexOf("2 seter") >= 0 ||
+      texto.indexOf("pastores peluqueria") >= 0 || texto.indexOf("saray x2") >= 0;
+  }
   var MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
     "septiembre", "octubre", "noviembre", "diciembre"];
 
@@ -140,7 +148,8 @@
 
     Object.keys(cuentas).forEach(function (k) {
       var c = cuentas[k];
-      c.oculto = esNombreHotelOculto(c.cliente) || esNombreHotelOculto(c.visible);   // clientes «Hotel …»
+      c.oculto = esNombreHotelOculto(c.cliente) || esNombreHotelOculto(c.visible) ||
+        esCuentaRetiradaDelHistorial(c);   // cuentas que no deben aparecer en Historial
       c.movs.sort(function (a, b) { return a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : a.orden - b.orden; });
       var acum = 0;
       c.movs.forEach(function (m) { acum = redondear(acum + m.generado - m.cobrado); m.saldo = acum; }); // saldo = deuda acumulada
