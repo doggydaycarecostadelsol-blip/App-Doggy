@@ -3161,9 +3161,10 @@ body.asistencia-abierta {
 .historial-perro-desglose{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;}
 .historial-perro-desglose div{padding:9px 10px;border-radius:10px;background:#f5f8fc;}.historial-perro-desglose span{display:block;color:#718096;font-size:11px;}.historial-perro-desglose b{display:block;margin-top:3px;font-size:14px;}
 .historial-resumen{grid-template-columns:repeat(3,minmax(0,1fr));}.historial-resumen div{border:1px solid #e0e7f0;background:#fff;box-shadow:0 4px 14px rgba(27,52,84,.05);}.historial-resumen span{color:#718096;}
-.historial-pestanas{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:13px 0;}
-.historial-pestana{min-height:44px;border:1px solid #dbe4ef;border-radius:12px;background:#fff;color:#607087;font-weight:800;cursor:pointer;}
+.historial-pestanas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:13px 0;}
+.historial-pestana{min-width:0;min-height:44px;padding:6px 3px;border:1px solid #dbe4ef;border-radius:12px;background:#fff;color:#607087;font-size:12px;font-weight:800;cursor:pointer;}
 .historial-pestana.activa{border-color:#071a33;background:#071a33;color:#fff;}
+.historial-pestana-compartir{border-color:#a9c7e7;background:#eef6ff;color:#2768ad;}
 .historial-cuenta-resumen-claro{margin:8px 0 12px;padding:17px;border-radius:18px;background:linear-gradient(145deg,#0b284a,#1b649d);color:#fff;box-shadow:0 10px 24px rgba(20,66,108,.2);}
 .historial-cuenta-resumen-claro>span{display:block;color:#c9dcef;font-size:12px;font-weight:800;}.historial-cuenta-resumen-claro>strong{display:block;margin:4px 0 13px;font-size:29px;}.historial-cuenta-resumen-claro>div{display:grid;grid-template-columns:1fr 1fr;gap:8px;}.historial-cuenta-resumen-claro section{padding:10px;border-radius:11px;background:rgba(255,255,255,.13);}.historial-cuenta-resumen-claro small,.historial-cuenta-resumen-claro b{display:block;}.historial-cuenta-resumen-claro small{color:#d8e6f3;font-size:11px;}.historial-cuenta-resumen-claro b{margin-top:3px;}
 .historial-saldo-favor-claro{margin:-3px 0 12px;padding:11px 13px;border:1px solid #a9dbc9;border-radius:12px;background:#eaf8f3;color:#147257;font-weight:800;}
@@ -10875,9 +10876,14 @@ cargarGastosRecientes();
     }
 
     const pestanas = document.createElement("div"); pestanas.className = "historial-pestanas";
-    [["resumen","Resumen"],["movimientos","Movimientos"],["pagos","Pagos"]].forEach(([clave, texto]) => {
+    [["movimientos","Movimientos"],["resumen","Resumen"],["pagos","Pagos"]].forEach(([clave, texto]) => {
       const b = document.createElement("button"); b.type = "button"; b.className = "historial-pestana"; b.dataset.pestana = clave; b.textContent = texto; pestanas.appendChild(b);
     });
+    const compartir = document.createElement("button");
+    compartir.type = "button";
+    compartir.className = "historial-pestana historial-pestana-compartir";
+    compartir.textContent = "Compartir";
+    pestanas.appendChild(compartir);
     contenido.appendChild(pestanas);
     const cuerpo = document.createElement("div"); contenido.appendChild(cuerpo);
 
@@ -10918,9 +10924,8 @@ cargarGastosRecientes();
       if (clave === "resumen") pintarResumen(); else pintarMovimientos(clave === "pagos");
     }
     pestanas.querySelectorAll("button").forEach(b => b.addEventListener("click", () => activar(b.dataset.pestana)));
-    activar("resumen");
+    activar("movimientos");
 
-    const compartir = document.createElement("button"); compartir.type = "button"; compartir.className = "historial-compartir"; compartir.textContent = "Compartir historial con el cliente";
     compartir.addEventListener("click", async function () {
       const lineas = [item.perro || item.cliente, "Historial de servicios y pagos", ""];
       (datos.movimientos || []).forEach(m => lineas.push((m.fechaTexto || m.fecha || "") + " · " + (m.concepto || "Movimiento") + " · " + (m.cobrado ? "Pago " + formatearDinero(m.cobrado) : "Servicio " + formatearDinero(m.generado))));
@@ -10928,7 +10933,6 @@ cargarGastosRecientes();
       const texto = lineas.join("\n");
       try { if (navigator.share) await navigator.share({ title:"Historial Doggy", text:texto }); else { await navigator.clipboard.writeText(texto); mostrarAviso("Historial copiado"); } } catch (e) { if (e && e.name !== "AbortError") mostrarAviso("No se pudo compartir"); }
     });
-    contenido.appendChild(compartir);
 
     const destino = scrollTrasEditarHistorial; scrollTrasEditarHistorial = null;
     requestAnimationFrame(() => window.scrollTo({ top: destino === null ? 0 : destino, behavior:"instant" }));
