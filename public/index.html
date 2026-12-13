@@ -384,6 +384,24 @@ strong{font-weight:800;}
   font-size:25px;
   line-height:1;
 }
+.detalle-dashboard-dia{
+  display:grid;
+  grid-template-columns:42px minmax(0,1fr) 42px;
+  gap:8px;
+  padding:10px 12px 0;
+}
+.detalle-dashboard-dia[hidden]{display:none;}
+.detalle-dashboard-dia button,
+.detalle-dashboard-dia input{
+  min-height:42px;
+  border:1px solid rgba(255,255,255,.1);
+  border-radius:11px;
+  background:rgba(255,255,255,.06);
+  color:#e7edf7;
+  font-weight:800;
+}
+.detalle-dashboard-dia button{font-size:20px;}
+.detalle-dashboard-dia input{width:100%;padding:0 10px;color-scheme:dark;text-align:center;}
 .detalle-dashboard-lista{
   display:flex;
   flex-direction:column;
@@ -3960,6 +3978,12 @@ span.insignia-metodo.otro{color:#d5dcea;background:radial-gradient(130% 150% at 
 
           </header>
 
+          <div id="navegacionDiaDetalleDashboard" class="detalle-dashboard-dia" hidden>
+            <button id="diaAnteriorDetalleDashboard" type="button" aria-label="Ver día anterior">‹</button>
+            <input id="fechaDetalleDashboard" type="date" aria-label="Elegir fecha del detalle">
+            <button id="diaSiguienteDetalleDashboard" type="button" aria-label="Ver día siguiente">›</button>
+          </div>
+
           <button
 
             id="anadirGeneradoDashboard"
@@ -5255,6 +5279,7 @@ let pagoEditandoActual = null;
   let categoriaGastoDetalleActual = "";
   let gastoFichaDashboardActual = null;
   let fichaGastoDashboardActiva = false;
+  let tipoDetalleDashboardActual = "";
   let cajasPersonalesActuales = [];
   let personaCajaActiva = "";
   let guardandoFondoCajaPersona = false;
@@ -9223,12 +9248,47 @@ cargarGastosRecientes();
     const eliminarGasto = document.getElementById(
       "eliminarFichaGastoDashboard"
     );
+    const panel = fondo && fondo.querySelector(".detalle-dashboard-panel");
+    const diaAnterior = document.getElementById("diaAnteriorDetalleDashboard");
+    const diaSiguiente = document.getElementById("diaSiguienteDetalleDashboard");
+    const fechaDetalle = document.getElementById("fechaDetalleDashboard");
 
     if (!fondo || !cerrar) {
       return;
     }
 
     cerrar.addEventListener("click", cerrarDetalleDashboard);
+
+    if (diaAnterior) diaAnterior.addEventListener("click", function () { cambiarDiaDetalleDashboard_(-1); });
+    if (diaSiguiente) diaSiguiente.addEventListener("click", function () { cambiarDiaDetalleDashboard_(1); });
+    if (fechaDetalle) {
+      fechaDetalle.addEventListener("click", function () {
+        if (typeof this.showPicker === "function") {
+          try { this.showPicker(); } catch (error) { /* El control nativo abrirá el calendario. */ }
+        }
+      });
+      fechaDetalle.addEventListener("change", function () {
+        if (this.value) cargarFechaDetalleDashboard_(this.value);
+      });
+    }
+
+    if (panel) {
+      let inicioX = 0, inicioY = 0;
+      panel.addEventListener("touchstart", function (evento) {
+        const toque = evento.touches && evento.touches[0];
+        if (!toque || evento.target.closest("button,input,a,select,textarea")) { inicioX = 0; return; }
+        inicioX = toque.clientX; inicioY = toque.clientY;
+      }, { passive: true });
+      panel.addEventListener("touchend", function (evento) {
+        if (!inicioX || datosDashboardActuales?.periodo !== "hoy" || fichaGastoDashboardActiva) return;
+        const toque = evento.changedTouches && evento.changedTouches[0];
+        if (!toque) return;
+        const dx = toque.clientX - inicioX, dy = toque.clientY - inicioY;
+        inicioX = 0;
+        if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.25) return;
+        cambiarDiaDetalleDashboard_(dx < 0 ? 1 : -1);
+      }, { passive: true });
+    }
 
     if (anadir) {
       anadir.addEventListener(
@@ -9285,7 +9345,37 @@ cargarGastosRecientes();
     });
   }
 
+  function cargarFechaDetalleDashboard_(fechaIso) {
+    const fecha = crearFechaLocalDesdeIso(fechaIso);
+    if (!fecha || !tipoDetalleDashboardActual) return;
+    fechaDashboardSeleccionada = fechaIso;
+    actualizarEtiquetaDiaDashboard(fecha);
+    const fechaPrincipal = document.getElementById("fechaDashboard");
+    if (fechaPrincipal) fechaPrincipal.value = fechaIso;
+    activarFiltroDashboard("hoy");
+    mostrarVistaDashboard("hoy");
+    cargarDatosDashboard("hoy", fechaIso, tipoDetalleDashboardActual);
+  }
+
+  function cambiarDiaDetalleDashboard_(desplazamiento) {
+    const fechaBase = crearFechaLocalDesdeIso(
+      (datosDashboardActuales && datosDashboardActuales.fechaIso) || fechaDashboardSeleccionada
+    );
+    if (!fechaBase) return;
+    fechaBase.setDate(fechaBase.getDate() + desplazamiento);
+    cargarFechaDetalleDashboard_(formatearFechaIsoLocal(fechaBase));
+  }
+
+  function actualizarNavegacionDiaDetalleDashboard_() {
+    const navegacion = document.getElementById("navegacionDiaDetalleDashboard");
+    const fecha = document.getElementById("fechaDetalleDashboard");
+    const esDia = datosDashboardActuales && datosDashboardActuales.periodo === "hoy";
+    if (navegacion) navegacion.hidden = !esDia;
+    if (fecha && esDia) fecha.value = datosDashboardActuales.fechaIso || fechaDashboardSeleccionada;
+  }
+
   function abrirDetalleDashboard(tipo) {
+    tipoDetalleDashboardActual = tipo || "";
     const fondo = document.getElementById(
       "panelDetalleDashboard"
     );
@@ -9389,6 +9479,7 @@ cargarGastosRecientes();
       "subtituloDetalleDashboard",
       datosDashboardActuales.titulo || "Resumen"
     );
+    actualizarNavegacionDiaDetalleDashboard_();
 
     lista.innerHTML = "";
     fichaGastoDashboardActiva = false;
