@@ -30,6 +30,7 @@ La misma pantalla que la app de Apps Script, ahora con **Supabase** (datos), **G
 
 `node tools/probar_todo.js` comprueba dashboard, pagos, gastos, cajas y eventos con una base de datos simulada.
 `node tools/probar_historial.js` comprueba el Historial (lista por clientes, apuntes y precio por fechas).
+`node tools/probar_fechas_futuras.js` comprueba rutas y asistencias en 2027 y años posteriores.
 `node tools/probar_excel.js` comprueba la exportación e importación de Excel.
 `python tools/volcar_excel_json.py Excel.xlsx /tmp/excel.json` y luego `node tools/probar_original.js /tmp/excel.json` prueban el lector del Excel original con datos reales.
 
@@ -51,7 +52,7 @@ La misma pantalla que la app de Apps Script, ahora con **Supabase** (datos), **G
   Usa las tablas `clientes` y `perros` que ya existen: **no hace falta ejecutar ningún SQL nuevo**.
 - **Facturas** muestra la app de facturas (Apps Script) dentro de la propia app, en un iframe. Su dirección `/exec` va en `FACTURAS_URL` de `public/config.js`.
 - Rutas: 1 = Ruta Marbella, 2 = Ruta Cancelada (se cambian en `RUTAS`, al principio de `registro.js`).
-- Al guardar un alta con días fijos se generan los días previstos (los «días verdes») hasta el final del último periodo; al cambiar los días de un perro se regeneran desde hoy, y al darlo de baja se quitan los futuros.
+- Al guardar un alta con días fijos se generan los días previstos (los «días verdes») hasta el final del último periodo cargado; los posteriores, sin fecha final, se crean al consultar o programar cada día (`asegurarPrevistos`, en `public/supabase-shim.js`); al cambiar los días de un perro se regeneran desde hoy, y al darlo de baja se quitan los futuros.
 
 ## Cambios recientes
 - **Detalle diario navegable:** al abrir Perros asistidos, Dinero generado, Dinero cobrado o Dinero gastado aparecen flechas y calendario para cambiar de fecha. En móvil también se puede deslizar horizontalmente: izquierda avanza un día y derecha vuelve al día anterior.

@@ -50,9 +50,11 @@
   }
 
   function filaAsistencia(iso, id) {
-    var q = sb.from("asistencia").select("id,servicio,ok,anadido,cancelado,previsto").eq("fecha", iso);
-    q = id.ficha ? q.eq("perro_id", id.ficha.perroId) : q.eq("nombre_libre", id.nombreLibre);
-    return q.limit(1).then(function (r) { return (comprobar(r) || [])[0] || null; });
+    return C.asegurarPrevistos(iso).then(function () {
+      var q = sb.from("asistencia").select("id,servicio,ok,anadido,cancelado,previsto").eq("fecha", iso);
+      q = id.ficha ? q.eq("perro_id", id.ficha.perroId) : q.eq("nombre_libre", id.nombreLibre);
+      return q.limit(1);
+    }).then(function (r) { return (comprobar(r) || [])[0] || null; });
   }
   function activa(f) { return !!f && !f.cancelado && (!!f.previsto || !!f.ok || !!f.anadido); }
 
@@ -140,7 +142,9 @@
       });
       if (errores.length) return { correcto: false, errores: errores };
       // Se comprueba todo antes de guardar nada, para no dejar la programación a medias.
-      return Promise.all(items.map(function (it) { return filaAsistencia(it.iso, id); })).then(function (filas) {
+      return items.reduce(function (cadena, it) {
+        return cadena.then(function (acc) { return filaAsistencia(it.iso, id).then(function (x) { return acc.concat([x]); }); });
+      }, Promise.resolve([])).then(function (filas) {
         filas.forEach(function (f, i) {
           if (activa(f)) errores.push({ mensaje: "Ya está en la lista el " + C.textoFecha(C.deIso(items[i].iso)) + "." });
         });

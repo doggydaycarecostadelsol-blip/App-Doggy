@@ -757,9 +757,8 @@
   var SEMANA = { L: 1, M: 2, X: 3, J: 4, V: 5 };
 
   function finPrevistos() {
-    var fin = "2027-01-01";
-    if (estado.periodos.length) fin = estado.periodos.reduce(function (m, x) { return x.fin > m ? x.fin : m; }, "0000-00-00");
-    return fin;
+    // Solo hasta donde se crean por adelantado; después se generan solos (asegurarPrevistos), sin fecha final.
+    return estado.periodos.reduce(function (m, x) { return x.fin > m ? x.fin : m; }, "");
   }
   function fechasPrevistas(dias, desdeIso) {
     var out = [], d = C.deIso(desdeIso), fin = C.deIso(finPrevistos());
@@ -1325,7 +1324,7 @@
       var res = resumenPorPeriodo(fechas);
       previstosHtml += res.length
         ? res.map(function (x) { return "<div><b>" + esc(x.nombre.toUpperCase()) + "</b> · " + esc(p.nombre) + " · " + x.n + (x.n === 1 ? " día previsto" : " días previstos") + "</div>"; }).join("")
-        : "<div><b>" + esc(p.nombre) + "</b> · sin días previstos (planificación ocasional)</div>";
+        : "<div><b>" + esc(p.nombre) + "</b> · " + (p.plan === "FIJO" ? "se apuntan solos en sus días fijos" : "sin días previstos (planificación ocasional)") + "</div>";
     });
     Object.keys(rutas).forEach(function (ruta) {
       h += '<div class="rg-panel"><h3>' + esc(RUTAS[ruta]) + " · orden resultante</h3><div class=\"rg-orden alto\">" +
@@ -1333,7 +1332,7 @@
           return "<div" + (x.nuevo ? ' class="nuevo"' : "") + "><b>" + (n + 1) + "</b><span>" + esc(x.nombre) + (x.nuevo ? " · NUEVO" : "") + "</span></div>";
         }).join("") + "</div></div>";
     });
-    h += '<div class="rg-panel"><h3>Días previstos que se generarían</h3><p>Hasta el final de ' + esc(finPrevistos().split("-").reverse().join("/")) + ".</p>" +
+    h += '<div class="rg-panel"><h3>Días previstos que se generarían</h3><p>Sin fecha final: los días fijos se siguen apuntando en los años siguientes.</p>' +
       '<div class="rg-orden alto previstos">' + previstosHtml + "</div></div>" +
       '<div class="rg-panel"><label class="rg-check"><input type="checkbox" id="rgConfirmo"> <span>He revisado el cliente, los perros, los días, las rutas y el orden.</span></label></div>' +
       '<div id="rgErrAlta"></div><div class="rg-acciones"><button class="rg-btn" id="rgEditar2" type="button">Corregir datos</button>' +

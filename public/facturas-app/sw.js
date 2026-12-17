@@ -1,5 +1,5 @@
-const CACHE='facturas-doggy-v15';
-const CORE=['/','/index.html','/app.js?v=14','/leer-pdf.js?v=15','/gestoria.js?v=12','/vendor/jszip-3.10.1.min.js','/config.js','/manifest.json','/icon-192-v6.png','/icon-512-v6.png','/icon-maskable-512-v6.png'];
+const CACHE='facturas-doggy-v16';
+const CORE=['/','/index.html','/app.js?v=16','/leer-pdf.js?v=15','/gestoria.js?v=12','/vendor/jszip-3.10.1.min.js','/config.js','/manifest.json','/icon-192-v6.png','/icon-512-v6.png','/icon-maskable-512-v6.png'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)));self.skipWaiting();});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE&&key!==COMPARTIDOS).map(key=>caches.delete(key)))));self.clients.claim();});
 const COMPARTIDOS='facturas-pdf-compartidos';

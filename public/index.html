@@ -8869,7 +8869,7 @@ cargarGastosRecientes();
     integracionGastoOrigen = origen || "formulario";
     if (titulo) titulo.textContent = tipo === "factura" ? "Factura del gasto" : "Reparación o mantenimiento";
     const datos = flujoGastoGuardado || {};
-    const params = new URLSearchParams({ modo: "gasto", gasto_id: datos.gastoId || "", fecha: datos.fecha || "", concepto: datos.concepto || "", categoria: datos.categoria || "", total: String(datos.importe || ""), metodo: datos.metodo || "" });
+    const params = new URLSearchParams({ modo: "gasto", gasto_id: datos.gastoId || "", fecha: datos.fecha || "", concepto: datos.concepto || "", categoria: datos.categoria || "", total: String(datos.importe || ""), iva: datos.iva ? "1" : "0", metodo: datos.metodo || "" });
     if (tipo === "factura" && facturaGastoPendiente) params.set("factura_id", facturaGastoPendiente);
     if (tipo === "taller" && tallerVisitaGastoPendiente) params.set("visita_id", tallerVisitaGastoPendiente);
     marco.src = tipo === "factura" ? "facturas-app/?" + params.toString() : "taller-app.html?" + params.toString();
@@ -9054,6 +9054,7 @@ cargarGastosRecientes();
           concepto: conceptoFinal,
           categoria: categoria.value,
           importe: importeNumero,
+          iva: iva.checked,
           metodo: metodo.value
         };
         const abrirFacturaDespues = solicitarFacturaGasto;

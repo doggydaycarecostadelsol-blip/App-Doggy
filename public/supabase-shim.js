@@ -154,6 +154,80 @@
     return { perroId: ficha.perroId, nombreMostrar: ficha.nombreMostrar + sufijoDe(t), ficha: ficha };
   }
 
+  /* ---------- periodos mensuales sin fecha final ----------
+     Continúa la tabla «periodos» mes a mes hasta cubrir «hastaIso». Cada mes empieza el lunes de la
+     semana del día 1 (si el 1 cae lunes-miércoles) o el lunes siguiente (de jueves a domingo). */
+  var NOMBRES_MES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+  function sumarDias(iso, n) { var d = deIso(iso); d.setDate(d.getDate() + n); return d; }
+  function inicioMes(anio, mes) {
+    var d = new Date(anio, mes, 1), s = d.getDay();
+    d.setDate(1 + (s === 0 ? 1 : (s <= 3 ? 1 - s : 8 - s)));
+    return d;
+  }
+  function completarPeriodos(periodos, hastaIso) {
+    var out = (periodos || []).map(function (p) {
+      return Object.assign({ anio: sumarDias(p.inicio, 7).getFullYear() }, p);
+    }).sort(function (a, b) { return a.indice - b.indice; });
+    while (out.length && out[out.length - 1].fin < hastaIso) {
+      var u = out[out.length - 1], ref = sumarDias(u.inicio, 7);
+      var mes = new Date(ref.getFullYear(), ref.getMonth() + 1, 1);
+      var fin = inicioMes(mes.getFullYear(), mes.getMonth() + 1);
+      fin.setDate(fin.getDate() - 1);
+      out.push({ nombre: NOMBRES_MES[mes.getMonth()], indice: u.indice + 1, anio: mes.getFullYear(),
+        inicio: aIso(sumarDias(u.fin, 1)), fin: aIso(fin) });
+    }
+    return out;
+  }
+
+  /* ---------- días previstos sin fecha final ----------
+     El alta solo deja creados los días hasta el último periodo cargado. A partir de ahí, cada día se
+     crea la primera vez que se consulta o se programa, según los días fijos de cada perro. */
+  var LETRA_DIA = ["", "L", "M", "X", "J", "V", ""];
+  function asegurarPrevistos(iso) {
+    var fecha = deIso(iso), letra = fecha && LETRA_DIA[fecha.getDay()];
+    if (!letra) return Promise.resolve(0);
+    return sb.from("periodos").select("fin").then(function (rp) {
+      var horizonte = (comprobar(rp) || []).reduce(function (m, x) { return x.fin > m ? x.fin : m; }, "");
+      if (iso <= horizonte) return 0;
+      return Promise.all([
+        sb.from("perros").select("id,estado,precio_interno,dias_contratados,tipo_planificacion,fecha_inicio_servicio,fecha_baja_servicio").range(0, 999),
+        sb.from("asistencia").select("perro_id,previsto").eq("fecha", iso).range(0, 999),
+        sb.from("servicios").select("nombre,precio,activo")
+      ]).then(function (r) {
+        var perros = comprobar(r[0]) || [], filas = comprobar(r[1]) || [], servicios = comprobar(r[2]) || [];
+        // Un día pasado que ya tiene previstos no se vuelve a tocar.
+        if (iso < aIso(new Date()) && filas.some(function (x) { return x.previsto; })) return 0;
+        var ya = {};
+        filas.forEach(function (x) { if (x.perro_id) ya[x.perro_id] = true; });
+        var nuevas = perros.filter(function (p) {
+          if (ya[p.id] || norm(p.tipo_planificacion) === "ocasional") return false;
+          if ((p.dias_contratados || []).indexOf(letra) < 0) return false;
+          if (p.fecha_inicio_servicio && iso < p.fecha_inicio_servicio) return false;
+          if (p.fecha_baja_servicio) return iso < p.fecha_baja_servicio;
+          return norm(p.estado) === "activo";
+        }).map(function (p) {
+          var sv = servicios.filter(function (x) {
+            return x.activo !== false && norm(x.nombre).indexOf("guarderia") === 0 && Number(x.precio) === Number(p.precio_interno);
+          })[0];
+          return { fecha: iso, perro_id: p.id, servicio: sv ? sv.nombre : "Guarderia", ok: false, anadido: false, cancelado: false, previsto: true };
+        });
+        if (!nuevas.length) return 0;
+        return sb.from("asistencia").insert(nuevas).then(function (i) {
+          if (!i.error) return nuevas.length;
+          if (i.error.code !== "23505") comprobar(i);
+          // Otro dispositivo creó parte del día a la vez: se insertan una a una y se saltan las repetidas.
+          return nuevas.reduce(function (cadena, fila) {
+            return cadena.then(function () {
+              return sb.from("asistencia").insert(fila).then(function (u) {
+                if (u.error && u.error.code !== "23505") comprobar(u);
+              });
+            });
+          }, Promise.resolve());
+        });
+      });
+    });
+  }
+
   /* ---------- funciones del backend ---------- */
   var backend = {};
 
@@ -161,7 +235,7 @@
     var fecha = fechaIso ? deIso(fechaIso) : ultimoDiaLaborable();
     if (!fecha) return Promise.reject(new Error("La fecha seleccionada no es válida."));
     var iso = aIso(fecha);
-    return asegurarSesion().then(function () {
+    return asegurarSesion().then(function () { return asegurarPrevistos(iso); }).then(function () {
       return Promise.all([
         cargarCatalogo(),
         sb.from("asistencia")
@@ -269,7 +343,7 @@
     var iso = aIso(fecha);
     var necesitaServicio = accion === "confirmar" || accion === "anadir";
 
-    return asegurarSesion().then(function () {
+    return asegurarSesion().then(function () { return asegurarPrevistos(iso); }).then(function () {
       if (pre) return [pre.cat, { data: pre.servicios, error: null }];   // llamada desde el lote
       return Promise.all([cargarCatalogo(), sb.from("servicios").select("nombre,precio").eq("activo", true)]);
     }).then(function (r) {
@@ -457,6 +531,7 @@
     sb: sb, norm: norm, sinSufijo: sinSufijo, sufijoDe: sufijoDe, dosDig: dosDig, aIso: aIso,
     deIso: deIso, textoFecha: textoFecha, comprobar: comprobar, asegurarSesion: asegurarSesion,
     cerrarSesion: cerrarSesion,
+    completarPeriodos: completarPeriodos, asegurarPrevistos: asegurarPrevistos,
     cargarCatalogo: cargarCatalogo, identidad: identidad, esNombreHotelOculto: esNombreHotelOculto
   };
 })();

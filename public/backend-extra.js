@@ -66,12 +66,12 @@
       todo("gastos", "id,fecha,concepto,categoria,importe,iva,metodo,notas,cierre_id", enPeriodo)
     ]).then(function (r) { return { balance: r[0], pagos: r[1], gastos: r[2] }; });
   }
-  function periodosOperativos() {
+  function periodosOperativos(hoy) {
     return sb.from("periodos").select("nombre,indice,inicio,fin").order("indice").then(function (r) {
       var f = comprobar(r) || [];
       if (!f.length) throw new Error("No se encontraron los periodos mensuales.");
-      return f.map(function (p) {
-        return { indice: p.indice, nombre: p.nombre, inicio: deIso(p.inicio), fin: deIso(p.fin) };
+      return C.completarPeriodos(f, aIso(hoy)).map(function (p) {
+        return { anio: p.anio, indice: p.indice, nombre: p.nombre, inicio: deIso(p.inicio), fin: deIso(p.fin) };
       });
     });
   }
@@ -87,7 +87,7 @@
     if (periodo === "semana") { ini = lunesDe(hoy); fin = suma(ini, 4); }
     else if (periodo === "mes") { ini = actual.inicio; fin = actual.fin; }
     else if (periodo === "anio") {
-      var vis = periodos.filter(function (p) { return p.indice <= actual.indice; });
+      var vis = periodos.filter(function (p) { return p.anio === actual.anio && p.indice <= actual.indice; });
       ini = vis[0].inicio; fin = actual.fin;
     } else { ini = hoy; fin = hoy; }
     return { ini: aIso(ini), fin: aIso(fin) };
@@ -151,7 +151,7 @@
         ini = suma(ini, 7); n++;
       }
     } else if (periodo === "anio") {
-      periodos.filter(function (p) { return p.indice <= actual.indice; })
+      periodos.filter(function (p) { return p.anio === actual.anio && p.indice <= actual.indice; })
         .sort(function (a, b) { return b.indice - a.indice; })
         .forEach(function (p) {
           out.push(elemento(p.nombre, rango(p.inicio, p.fin), resumen(f, aIso(p.inicio), aIso(p.fin)), "mes", aIso(p.inicio)));
@@ -171,7 +171,7 @@
         tituloDesglose: "Semanas de " + actual.nombre.toLowerCase() };
     }
     if (periodo === "anio") {
-      return { etiqueta: "RESUMEN ANUAL", titulo: "Año " + hoy.getFullYear(), tituloDesglose: "Meses del año" };
+      return { etiqueta: "RESUMEN ANUAL", titulo: "Año " + actual.anio, tituloDesglose: "Meses del año" };
     }
     return { etiqueta: "RESUMEN DIARIO", titulo: larga(hoy), tituloDesglose: "" };
   }
@@ -273,7 +273,7 @@
     var hoy = fechaIso ? deIso(fechaIso) : dia(new Date());
     if (!hoy) return Promise.reject(new Error("La fecha seleccionada no es válida."));
     var usaPeriodosOperativos = periodo === "mes" || periodo === "anio";
-    var consultarPeriodos = usaPeriodosOperativos ? periodosOperativos() : Promise.resolve([]);
+    var consultarPeriodos = usaPeriodosOperativos ? periodosOperativos(hoy) : Promise.resolve([]);
     return consultarPeriodos.then(function (periodos) {
       var actual = usaPeriodosOperativos ? periodoActual(periodos, hoy) : null;
       var lim = limites(periodo, hoy, periodos, actual);

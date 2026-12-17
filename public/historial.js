@@ -166,13 +166,14 @@
       });
       c.creditoFinal = redondear(Math.max(0, credito));
     });
-    return { cuentas: cuentas, periodos: periodos };
+    var hasta = (cargos || []).reduce(function (m, x) { return x.fecha > m ? x.fecha : m; }, hoyIso());
+    return { cuentas: cuentas, periodos: C.completarPeriodos(periodos, hasta) };
   }
 
   /* ---------- periodos operativos (meses) ---------- */
   function mesDe(iso, periodos) {
     var p = periodos.filter(function (x) { return iso >= x.inicio && iso <= x.fin; })[0];
-    if (p) return { clave: p.nombre + "|" + p.inicio, nombre: p.nombre + " " + p.fin.slice(0, 4), inicio: p.inicio, fin: p.fin, indice: p.indice };
+    if (p) return { clave: p.nombre + "|" + p.inicio, nombre: p.nombre + " " + (p.anio || p.fin.slice(0, 4)), inicio: p.inicio, fin: p.fin, indice: p.indice };
     var a = iso.slice(0, 4), m = +iso.slice(5, 7);
     return { clave: a + "-" + iso.slice(5, 7), nombre: mayus(MESES[m - 1]) + " " + a, inicio: iso.slice(0, 7) + "-01",
       fin: iso.slice(0, 7) + "-31", indice: -1 };
